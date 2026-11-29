@@ -7,7 +7,8 @@ const seloVariantes = cva(
     variants: {
       variante: {
         neutro: 'bg-papel-2 text-tinta-2',
-        vinho: 'bg-blush text-vinho',
+        vinho: 'bg-blush text-vinho ring-1 ring-rosa/15 ring-inset',
+        destaque: 'bg-[linear-gradient(120deg,var(--color-rosa),var(--color-vinho))] text-white',
         sucesso: 'bg-sucesso-claro text-sucesso',
         alerta: 'bg-alerta-claro text-alerta',
         erro: 'bg-erro-claro text-erro',

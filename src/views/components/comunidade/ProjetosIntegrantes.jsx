@@ -35,26 +35,26 @@ function ProjetosIntegrantes({ busca = '', autora, limite, vazio }) {
   }
 
   return (
-    <ul className="grid gap-4 sm:grid-cols-2">
+    <ul className="animar-lista grid gap-4 sm:grid-cols-2">
       {lista.map((p) => {
         const repositorio = enderecoSeguro(p.repositorio)
         const demo = enderecoSeguro(p.demo)
         return (
-          <li key={p.id} className="flex flex-col overflow-hidden rounded-xl border border-linha bg-branco">
+          <li key={p.id} className="group flex flex-col overflow-hidden rounded-3xl border border-rosa/10 bg-white shadow-[0_14px_32px_-26px_rgba(94,26,50,0.5)] transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-1 hover:border-rosa/30 hover:shadow-[0_24px_44px_-28px_rgba(94,26,50,0.6)]">
             {p.imagem ? (
-              <img src={p.imagem} alt={`Imagem do projeto ${p.nome}`} loading="lazy" className="aspect-[16/9] w-full object-cover" />
+              <span className="block overflow-hidden"><img src={p.imagem} alt={`Imagem do projeto ${p.nome}`} loading="lazy" className="aspect-[16/9] w-full object-cover transition-transform duration-700 ease-(--ease-bloom) group-hover:scale-105" /></span>
             ) : (
-              <div className="grid aspect-[16/9] place-items-center bg-blush text-vinho" aria-hidden="true">
+              <div className="grid aspect-[16/9] place-items-center bg-[radial-gradient(ellipse_80%_80%_at_100%_0%,#f2c9d5,transparent_70%),linear-gradient(135deg,#fbf1f4,#f4e4e9)] text-vinho" aria-hidden="true">
                 <Icone nome="codigo" tamanho={36} />
               </div>
             )}
             <div className="flex flex-1 flex-col p-4">
-              <h3 className="font-semibold text-tinta">{p.nome}</h3>
+              <h3 className="font-display text-lg leading-snug text-vinho-escuro">{p.nome}</h3>
               {p.descricao && <p className="mt-1 line-clamp-3 text-sm text-tinta-2">{p.descricao}</p>}
               {p.tecnologias.length > 0 && (
                 <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Tecnologias">
                   {p.tecnologias.map((t) => (
-                    <li key={t} className="rounded-full bg-papel-2 px-2.5 py-0.5 text-xs font-semibold text-tinta-2">
+                    <li key={t} className="rounded-full bg-blush/70 px-2.5 py-0.5 text-xs font-semibold text-vinho">
                       {t}
                     </li>
                   ))}

@@ -1,7 +1,9 @@
 import { Op } from "sequelize";
+import { sequelize } from "../config/database.js";
 import { Bloqueio, MensagemImagem, PublicacaoImagem } from "../models/RedeSocial.js";
 import { Publicacao } from "../models/Comunidade.js";
 import { PublicacaoEmpresa } from "../models/Empresarial.js";
+import { Projeto } from "../models/Candidata.js";
 import { Empresa, Usuaria } from "../models/index.js";
 import { imagensDe as imagensDePerfil } from "../models/Imagem.js";
 import { contasSuspensas } from "./suspensao.js";
@@ -22,7 +24,7 @@ export function lerMensagem(body = {}, limiteTexto = 1000) {
   let publicacao = null;
   if (body.publicacao !== undefined && body.publicacao !== null && body.publicacao !== "") {
     publicacao = String(body.publicacao);
-    if (!/^[ue][1-9]\d{0,9}$/.test(publicacao)) return { falha: ["Publicação inválida.", "publicacao"] };
+    if (!/^[uep][1-9]\d{0,9}$/.test(publicacao)) return { falha: ["Publicação inválida.", "publicacao"] };
   }
   if (!texto && !imagem && !publicacao) return { falha: ["Escreva uma mensagem ou escolha uma imagem.", "texto"] };
   return { texto, imagem, publicacao };
@@ -34,12 +36,14 @@ const separar = (refs) => {
     unicas,
     integrantes: unicas.filter((r) => r[0] === "u").map((r) => Number(r.slice(1))),
     empresas: unicas.filter((r) => r[0] === "e").map((r) => Number(r.slice(1))),
+    projetos: unicas.filter((r) => r[0] === "p").map((r) => Number(r.slice(1))),
   };
 };
 
 export async function publicacoesCompartilhadas(refs) {
-  const { integrantes, empresas } = separar(refs);
+  const { integrantes, empresas, projetos } = separar(refs);
   const mapa = new Map();
+  if (projetos.length) await projetosCompartilhados(projetos, mapa);
   if (!integrantes.length && !empresas.length) return mapa;
   const [pubs, pubsE, suspU, suspE] = await Promise.all([
     integrantes.length ? Publicacao.findAll({ where: { id: { [Op.in]: integrantes } } }) : [],
@@ -54,7 +58,7 @@ export async function publicacoesCompartilhadas(refs) {
     idsE.length ? Empresa.findAll({ attributes: ["id", "nome"], where: { id: { [Op.in]: idsE } } }) : [],
     imagensDePerfil("usuaria", idsU),
     imagensDePerfil("empresa", idsE),
-    pubs.length ? PublicacaoImagem.findAll({ attributes: ["publicacaoId", "chave", "largura", "altura"], where: { publicacaoId: { [Op.in]: pubs.map((p) => p.id) } } }) : [],
+    pubs.length ? PublicacaoImagem.findAll({ attributes: ["publicacaoId", "chave", "largura", "altura"], where: { publicacaoId: { [Op.in]: pubs.map((p) => p.id) } }, order: [["ordem", "DESC"], ["id", "DESC"]] }) : [],
   ]);
   const nomeU = new Map(contasU.map((c) => [c.id, c.nome]));
   const nomeE = new Map(contasE.map((c) => [c.id, c.nome]));
@@ -87,6 +91,32 @@ export async function publicacoesCompartilhadas(refs) {
     });
   }
   return mapa;
+}
+
+async function projetosCompartilhados(ids, mapa) {
+  const lista = await Projeto.findAll({
+    attributes: ["id", "nome", "descricao", "usuariaId", "criadoEm", "atualizadoEm", [sequelize.literal("(imagem IS NOT NULL AND imagem <> '')"), "temCapa"]],
+    where: { id: { [Op.in]: ids } },
+  });
+  const suspensas = await contasSuspensas("usuaria");
+  const contas = lista.length ? await Usuaria.findAll({ attributes: ["id", "nome"], where: { id: { [Op.in]: lista.map((p) => p.usuariaId) } } }) : [];
+  const fotos = await imagensDePerfil("usuaria", lista.map((p) => p.usuariaId));
+  const nome = new Map(contas.map((c) => [c.id, c.nome]));
+  for (const p of lista) {
+    if (suspensas.has(p.usuariaId)) continue;
+    const versao = new Date(p.atualizadoEm ?? p.criadoEm).getTime();
+    mapa.set(`p${p.id}`, {
+      ref: `p${p.id}`,
+      origem: "projeto",
+      id: p.id,
+      tipo: "projeto",
+      titulo: p.nome,
+      texto: (p.descricao ?? "").slice(0, 280),
+      imagem: Number(p.get("temCapa")) ? { url: `/projetos/${p.id}/capa?v=${versao}` } : null,
+      criadaEm: p.criadoEm,
+      autor: { id: p.usuariaId, nome: nome.get(p.usuariaId) ?? "Integrante", foto: fotos.get(p.usuariaId)?.foto ?? null },
+    });
+  }
 }
 
 export const cartaoPublicacao = (m, mapa) => (m.apagadaEm || !m.publicacaoRef ? null : mapa.get(m.publicacaoRef) ?? { ref: m.publicacaoRef, indisponivel: true });

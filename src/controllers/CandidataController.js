@@ -7,6 +7,7 @@ import { Vaga } from "../models/Empresarial.js";
 import { CurriculoCandidata, enviarArquivo, resumoArquivo } from "../models/Curriculo.js";
 import { lerCurriculo } from "../utils/curriculo.js";
 import { sincronizarNomeExibido } from "./IdentificacaoController.js";
+import { excluir as excluirProjetoCompleto } from "../services/portfolio.js";
 
 const eu = (req) => req.auth.sub;
 const texto = (v) => (typeof v === "string" ? v.trim() : "");
@@ -282,7 +283,7 @@ export const editarProjeto = comTratamento(async (req, res) => {
 export const excluirProjeto = comTratamento(async (req, res) => {
   const projeto = await meuProjeto(req);
   if (!projeto) return erro(res, 404, "Projeto não encontrado.");
-  await projeto.destroy();
+  await excluirProjetoCompleto(projeto);
   return res.status(204).end();
 });
 

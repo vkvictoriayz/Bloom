@@ -1,4 +1,5 @@
 import { useRef } from 'react'
+import Icone from '../Icone'
 import { cn } from '../../lib/cn'
 
 function Abas({ abas, ativa, aoTrocar, rotulo, className }) {
@@ -14,7 +15,11 @@ function Abas({ abas, ativa, aoTrocar, rotulo, className }) {
   }
 
   return (
-    <div role="tablist" aria-label={rotulo} className={cn('flex flex-wrap gap-x-6 border-b border-linha', className)}>
+    <div
+      role="tablist"
+      aria-label={rotulo}
+      className={cn('flex w-fit max-w-full gap-1 overflow-x-auto rounded-full border border-rosa/15 bg-white/70 p-1 backdrop-blur [scrollbar-width:none]', className)}
+    >
       {abas.map((aba, i) => {
         const selecionada = aba.id === ativa
         return (
@@ -32,13 +37,14 @@ function Abas({ abas, ativa, aoTrocar, rotulo, className }) {
             onClick={() => aoTrocar(aba.id)}
             onKeyDown={(e) => aoTeclar(e, i)}
             className={cn(
-              '-mb-px flex shrink-0 items-center gap-2 border-b-2 pb-3 text-sm font-semibold transition-colors',
-              selecionada ? 'border-vinho text-tinta' : 'border-transparent text-suave hover:text-tinta'
+              'flex h-9 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-[background-color,color,box-shadow] duration-300',
+              selecionada ? 'bg-vinho text-white' : 'text-tinta-2 hover:bg-blush/60 hover:text-vinho-escuro'
             )}
           >
+            {aba.icone && <Icone nome={aba.icone} tamanho={15} />}
             {aba.rotulo}
             {aba.contagem !== undefined && (
-              <span className={cn('rounded-full px-2 py-0.5 text-xs tabular-nums', selecionada ? 'bg-vinho text-white' : 'bg-papel-2 text-suave')}>
+              <span className={cn('rounded-full px-2 py-0.5 text-xs tabular-nums', selecionada ? 'bg-white/25 text-white' : 'bg-blush text-vinho')}>
                 {aba.contagem}
               </span>
             )}

@@ -7,7 +7,8 @@ export const PublicacaoImagem = sequelize.define(
   "PublicacaoImagem",
   {
     id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true, field: "id_imagem" },
-    publicacaoId: { type: DataTypes.INTEGER, allowNull: false, unique: true, field: "id_publicacao" },
+    publicacaoId: { type: DataTypes.INTEGER, allowNull: false, field: "id_publicacao" },
+    ordem: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
     chave: { type: DataTypes.CHAR(32), allowNull: false, unique: true },
     mime: { type: DataTypes.STRING(20), allowNull: false },
     dados: { type: DataTypes.BLOB("medium"), allowNull: false },
@@ -36,6 +37,8 @@ export const ConversaDireta = sequelize.define(
     id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true, field: "id_conversa_direta" },
     usuariaA: { type: DataTypes.INTEGER, allowNull: false, field: "id_usuaria_a" },
     usuariaB: { type: DataTypes.INTEGER, allowNull: false, field: "id_usuaria_b" },
+    estado: { type: DataTypes.ENUM("pendente", "aceita", "recusada"), allowNull: false, defaultValue: "aceita" },
+    iniciadaPor: { type: DataTypes.INTEGER, field: "iniciada_por" },
     criadaEm: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW, field: "criada_em" },
     atualizadaEm: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW, field: "atualizada_em" },
   },
@@ -52,6 +55,7 @@ export const MensagemDireta = sequelize.define(
     publicacaoRef: { type: DataTypes.STRING(20), field: "publicacao_ref" },
     enviadaEm: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW, field: "enviada_em" },
     lidaEm: { type: DataTypes.DATE, field: "lida_em" },
+    entregueEm: { type: DataTypes.DATE, field: "entregue_em" },
     apagadaEm: { type: DataTypes.DATE, field: "apagada_em" },
   },
   opcoes("MENSAGEM_DIRETA")

@@ -19,7 +19,7 @@ export async function excluirUsuaria(id) {
     const candidaturas = lista(await ids("SELECT id_candidatura FROM CANDIDATURAS WHERE id_usuario = :id", { id }, t));
     const publicacoes = lista(await ids("SELECT id_publicacao FROM PUBLICACAO WHERE id_usuario = :id", { id }, t));
     const criadas = lista(await ids("SELECT id_comunidade FROM COMUNIDADE WHERE id_criadora = :id", { id }, t));
-    const r = { id, conversas, candidaturas, publicacoes, criadas };
+    const r = { id, conversas, candidaturas, publicacoes, criadas, refs: publicacoes.map((p) => `u${p}`) };
 
     await apagar("DELETE FROM MENSAGEM_IMAGEM WHERE origem = 'empresa' AND id_mensagem IN (SELECT id_mensagem FROM MENSAGEM WHERE id_conversa IN (:conversas))", r, t);
     await apagar("DELETE FROM MENSAGEM WHERE id_conversa IN (:conversas)", r, t);
@@ -33,7 +33,14 @@ export async function excluirUsuaria(id) {
     await apagar("DELETE FROM CANDIDATURAS WHERE id_candidatura IN (:candidaturas)", r, t);
     await apagar("DELETE FROM CURRICULO_CANDIDATA WHERE id_usuario = :id", r, t);
     await apagar("DELETE FROM FAVORITOS WHERE id_usuario = :id", r, t);
+    await apagar("DELETE FROM PUBLICACAO_REACAO WHERE publicacao_ref IN (SELECT CONCAT('p', id_projeto) FROM PROJETO_CANDIDATA WHERE id_usuario = :id)", r, t);
+    await apagar("DELETE FROM PUBLICACAO_COMENTARIO WHERE publicacao_ref IN (SELECT CONCAT('p', id_projeto) FROM PROJETO_CANDIDATA WHERE id_usuario = :id)", r, t);
+    await apagar("DELETE FROM PUBLICACAO_SALVA WHERE publicacao_ref IN (SELECT CONCAT('p', id_projeto) FROM PROJETO_CANDIDATA WHERE id_usuario = :id)", r, t);
+    await apagar("DELETE FROM PROJETO_PARTICIPANTE WHERE id_usuario = :id OR id_projeto IN (SELECT id_projeto FROM PROJETO_CANDIDATA WHERE id_usuario = :id)", r, t);
+    await apagar("DELETE FROM PROJETO_ATIVIDADE WHERE id_usuario = :id OR id_projeto IN (SELECT id_projeto FROM PROJETO_CANDIDATA WHERE id_usuario = :id)", r, t);
     await apagar("DELETE FROM PROJETO_CANDIDATA WHERE id_usuario = :id", r, t);
+    await apagar("DELETE FROM CONVERSA_PREFERENCIA WHERE tipo_conta = 'usuaria' AND id_conta = :id", r, t);
+    await apagar("DELETE FROM PRESENCA WHERE tipo_conta = 'usuaria' AND id_conta = :id", r, t);
     await apagar("DELETE FROM PERFIL_CANDIDATA_DETALHES WHERE id_usuario = :id", r, t);
     await apagar("DELETE FROM PERFIL_USUARIA WHERE id_usuario = :id", r, t);
     await apagar("DELETE FROM CONFIG_USUARIA WHERE id_usuaria = :id", r, t);
@@ -42,6 +49,9 @@ export async function excluirUsuaria(id) {
     await apagar("DELETE FROM COMUNIDADE_CAPA WHERE id_comunidade IN (:criadas)", r, t);
     await apagar("DELETE FROM COMUNIDADE WHERE id_comunidade IN (:criadas)", r, t);
     await apagar("DELETE FROM CURTIDA WHERE id_usuario = :id OR id_publicacao IN (:publicacoes)", r, t);
+    await apagar("DELETE FROM PUBLICACAO_REACAO WHERE (tipo_conta = 'usuaria' AND id_conta = :id) OR publicacao_ref IN (:refs)", r, t);
+    await apagar("DELETE FROM PUBLICACAO_COMENTARIO WHERE (tipo_conta = 'usuaria' AND id_conta = :id) OR publicacao_ref IN (:refs)", r, t);
+    await apagar("DELETE FROM PUBLICACAO_SALVA WHERE (tipo_conta = 'usuaria' AND id_conta = :id) OR publicacao_ref IN (:refs)", r, t);
     await apagar("DELETE FROM COMENTARIO WHERE id_usuario = :id OR id_publicacao IN (:publicacoes)", r, t);
     await apagar("DELETE FROM PUBLICACAO_IMAGEM WHERE id_publicacao IN (:publicacoes)", r, t);
     await apagar("DELETE FROM PUBLICACAO WHERE id_publicacao IN (:publicacoes)", r, t);
@@ -85,7 +95,8 @@ export async function excluirEmpresa(id) {
     const vagas = lista(await ids("SELECT v.id_vaga FROM VAGAS v JOIN PERFIL_EMPRESA p ON p.id_perfil_empresa = v.id_perfil_empresa WHERE p.id_empresa = :id", { id }, t));
     const candidaturas = lista(await ids("SELECT id_candidatura FROM CANDIDATURAS WHERE id_vaga IN (:vagas)", { vagas }, t));
     const conversas = lista(await ids("SELECT id_conversa FROM CONVERSA WHERE id_empresa = :id", { id }, t));
-    const r = { id, vagas, candidaturas, conversas };
+    const publicacoes = lista(await ids("SELECT id_publicacao_empresa FROM PUBLICACAO_EMPRESA WHERE id_empresa = :id", { id }, t));
+    const r = { id, vagas, candidaturas, conversas, refs: publicacoes.map((p) => `e${p}`) };
 
     await apagar("DELETE FROM MENSAGEM_IMAGEM WHERE origem = 'empresa' AND id_mensagem IN (SELECT id_mensagem FROM MENSAGEM WHERE id_conversa IN (:conversas))", r, t);
     await apagar("DELETE FROM MENSAGEM WHERE id_conversa IN (:conversas)", r, t);
@@ -97,11 +108,17 @@ export async function excluirEmpresa(id) {
     await apagar("UPDATE PAGAMENTO SET id_campanha = NULL WHERE id_campanha IN (SELECT id_campanha FROM CAMPANHA WHERE id_empresa = :id)", r, t);
     await apagar("DELETE FROM CAMPANHA WHERE id_empresa = :id", r, t);
     await apagar("DELETE FROM ICONE_PERFIL WHERE dono_tipo = 'empresa' AND dono_id = :id", r, t);
+    await apagar("DELETE FROM CONVERSA_PREFERENCIA WHERE tipo_conta = 'empresa' AND id_conta = :id", r, t);
+    await apagar("DELETE FROM PRESENCA WHERE tipo_conta = 'empresa' AND id_conta = :id", r, t);
     await apagar("DELETE FROM CANDIDATURA_ENVIO WHERE id_candidatura IN (:candidaturas)", r, t);
     await apagar("DELETE FROM CANDIDATURA_CURRICULO WHERE id_candidatura IN (:candidaturas)", r, t);
     await apagar("DELETE FROM CANDIDATURAS WHERE id_candidatura IN (:candidaturas)", r, t);
     await apagar("DELETE FROM FAVORITOS WHERE id_vaga IN (:vagas)", r, t);
     await apagar("DELETE FROM VAGAS WHERE id_vaga IN (:vagas)", r, t);
+    await apagar("DELETE FROM PUBLICACAO_REACAO WHERE (tipo_conta = 'empresa' AND id_conta = :id) OR publicacao_ref IN (:refs)", r, t);
+    await apagar("DELETE FROM PUBLICACAO_COMENTARIO WHERE (tipo_conta = 'empresa' AND id_conta = :id) OR publicacao_ref IN (:refs)", r, t);
+    await apagar("DELETE FROM PUBLICACAO_SALVA WHERE (tipo_conta = 'empresa' AND id_conta = :id) OR publicacao_ref IN (:refs)", r, t);
+    await apagar("DELETE FROM PUBLICACAO_EMPRESA_IMAGEM WHERE id_publicacao_empresa IN (SELECT id_publicacao_empresa FROM PUBLICACAO_EMPRESA WHERE id_empresa = :id)", r, t);
     await apagar("DELETE FROM PUBLICACAO_EMPRESA WHERE id_empresa = :id", r, t);
     await apagar("DELETE FROM PERFIL_EMPRESA WHERE id_empresa = :id", r, t);
     await apagar("DELETE FROM CONFIG_EMPRESA WHERE id_empresa = :id", r, t);

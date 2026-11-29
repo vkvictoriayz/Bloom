@@ -167,6 +167,7 @@ function App() {
           <Route path="/empresa/explorar" element={<ExplorarTalentos />} />
           <Route path="/empresa/perfil" element={<PerfilEmpresa />} />
           <Route path="/empresa/perfil/editar" element={<EditarPerfilEmpresa />} />
+          <Route path="/empresa/publicacoes/:ref" element={<PublicacaoCandidata visao="empresa" />} />
           <Route path="/empresa/publicacoes/*" element={<Navigate to="/empresa/feed" replace />} />
           <Route path="/empresa/vagas" element={<VagasEmpresa />} />
           <Route path="/empresa/vagas/criar" element={<FormularioVaga key="criar" />} />

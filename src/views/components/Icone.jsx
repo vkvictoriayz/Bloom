@@ -395,6 +395,7 @@ const CAMINHOS = {
       <circle cx="15" cy="8.5" r="1" />
     </>
   ),
+  salvar: <path d="M7 4.5h10a1 1 0 0 1 1 1V20l-6-4-6 4V5.5a1 1 0 0 1 1-1Z" />,
   globo: (
     <>
       <circle cx="12" cy="12" r="8" />

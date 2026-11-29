@@ -46,7 +46,8 @@ export const removerCapaComunidade = (id) => chamar(`/comunidades/${encodeURICom
 export const tirarDaComunidade = (id, publicacaoId) => chamar(`/comunidades/${encodeURIComponent(id)}/publicacoes/${encodeURIComponent(publicacaoId)}`, { method: 'DELETE' })
 
 export const listarConversasCandidatas = () => chamar('/mensagens/candidatas')
-export const abrirConversaCandidata = (usuariaId) => chamar('/mensagens/candidatas', { method: 'POST', corpo: { usuariaId } })
+// Abre pelo Direct: conversa nova com quem não segue você vira solicitação. Retorna { conversa: { id, ref } }.
+export const abrirConversaCandidata = (usuariaId) => chamar('/direct/conversas', { method: 'POST', corpo: { usuariaId } })
 export const lerConversaCandidata = (id, { antes, depois } = {}) => {
   const q = antes ? `?antes=${antes}` : depois ? `?depois=${depois}` : ""
   return chamar(`/mensagens/candidatas/${encodeURIComponent(id)}${q}`)

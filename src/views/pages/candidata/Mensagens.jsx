@@ -1,424 +1,361 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 
 import Icone from '../../components/Icone'
+import { Borboleta } from '../../components/Logo'
 import Avatar from '../../components/comunidade/Avatar'
-import Chat from '../../components/mensagens/Chat'
-import { Aviso, Entrada } from '../../components/ui/Campo'
+import JanelaConversa from '../../components/direct/JanelaConversa'
+import { temaPorId } from '../../components/direct/temas'
+import Botao from '../../components/ui/Botao'
+import { Aviso } from '../../components/ui/Campo'
 import Esqueleto from '../../components/ui/Esqueleto'
+import { useSessao } from '../../hooks/useSessao'
 import { lerPerfis, tempoRelativo } from '../../services/comunidade'
-import { abrirConversa, abrirConversaCandidata, EVENTO_MENSAGENS, listarConversas, listarConversasCandidatas } from '../../services/recursos'
+import { abrirComCandidata, listarConversasDirect, ouvirTempoReal } from '../../services/direct'
 import { listarCandidaturasEmpresa } from '../../services/empresa'
+import { abrirConversa } from '../../services/recursos'
 import { cn } from '../../lib/cn'
 
-const INTERVALO_LISTA = 15000
+const ehRef = (v) => /^[dc]\d+$/.test(String(v ?? ''))
 
-function ItemConversa({ c, para, ativa }) {
+/* ------------------------------------------------------------------ nova mensagem */
+
+function NovaMensagem({ empresa, base, aoFechar }) {
+  const navigate = useNavigate()
+  const [busca, setBusca] = useState('')
+  const [lista, setLista] = useState(null)
+  const [erro, setErro] = useState('')
+  const [abrindo, setAbrindo] = useState(null)
+  const campo = useRef(null)
+
+  useEffect(() => {
+    campo.current?.focus()
+    const esc = (e) => e.key === 'Escape' && aoFechar()
+    document.addEventListener('keydown', esc)
+    return () => document.removeEventListener('keydown', esc)
+  }, [aoFechar])
+
+  useEffect(() => {
+    let ativo = true
+    const espera = setTimeout(async () => {
+      try {
+        if (empresa) {
+          const r = await listarCandidaturasEmpresa()
+          const alvo = busca.trim().toLowerCase()
+          const itens = (r.candidaturas ?? r ?? [])
+            .filter((c) => !alvo || c.candidata.nome.toLowerCase().includes(alvo) || c.vaga.titulo.toLowerCase().includes(alvo))
+            .slice(0, 20)
+            .map((c) => ({ chave: `c${c.id}`, candidaturaId: c.id, nome: c.candidata.nome, foto: c.candidata.foto, detalhe: `${c.vaga.titulo} · ${c.status}` }))
+          if (ativo) setLista(itens)
+        } else {
+          const r = await lerPerfis({ busca: busca.trim() })
+          if (ativo) setLista(r.perfis.slice(0, 20).map((p) => ({ chave: `u${p.id}`, id: p.id, nome: p.nome, foto: p.foto, detalhe: p.area || 'Integrante da Bloom', seguindo: p.seguindo })))
+        }
+      } catch (e) {
+        if (ativo) setErro(e.message)
+      }
+    }, busca ? 250 : 0)
+    return () => {
+      ativo = false
+      clearTimeout(espera)
+    }
+  }, [busca, empresa])
+
+  async function abrir(item) {
+    setAbrindo(item.chave)
+    setErro('')
+    try {
+      if (item.candidaturaId) {
+        const r = await abrirConversa(item.candidaturaId)
+        navigate(`${base}/c${r.conversa.id}`)
+      } else {
+        const r = await abrirComCandidata(item.id)
+        navigate(`${base}/${r.conversa.ref}`)
+      }
+      aoFechar()
+    } catch (e) {
+      setErro(e.message)
+      setAbrindo(null)
+    }
+  }
+
+  return createPortal(
+    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-vinho-escuro/30 backdrop-blur-[3px] sm:items-center sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && aoFechar()}>
+      <div role="dialog" aria-modal="true" aria-labelledby="titulo-nova-mensagem" className="flex max-h-[85dvh] w-full max-w-md animate-[subirModal_.28s_cubic-bezier(.2,.8,.2,1)] flex-col overflow-hidden rounded-t-3xl border border-rosa/15 bg-white shadow-2xl sm:rounded-3xl">
+        <header className="relative flex h-14 items-center justify-center border-b border-rosa/10">
+          <h2 id="titulo-nova-mensagem" className="font-bold text-tinta">
+            Nova mensagem
+          </h2>
+          <button type="button" onClick={aoFechar} aria-label="Fechar" className="absolute right-3 grid size-9 place-items-center rounded-full text-tinta-2 hover:bg-blush">
+            <Icone nome="fechar" tamanho={18} />
+          </button>
+        </header>
+        <label className="flex items-center gap-3 border-b border-rosa/10 px-4 py-2.5">
+          <span className="font-semibold text-tinta">Para:</span>
+          <input ref={campo} value={busca} onChange={(e) => setBusca(e.target.value)} placeholder={empresa ? 'Buscar candidata ou vaga…' : 'Pesquisar…'} className="h-9 flex-1 border-0 bg-transparent text-sm focus:ring-0 focus:outline-none" />
+        </label>
+        {erro && <Aviso tipo="erro" className="m-3">{erro}</Aviso>}
+        <ul className="min-h-0 flex-1 overflow-y-auto py-2">
+          <li className="px-4 pt-1 pb-2 text-xs font-bold text-tinta-2">{empresa ? 'Candidatas das suas vagas' : busca ? 'Resultados' : 'Sugestões'}</li>
+          {lista === null ? (
+            [0, 1, 2].map((i) => (
+              <li key={i} className="flex items-center gap-3 px-4 py-2">
+                <Esqueleto className="size-11 rounded-full" />
+                <Esqueleto className="h-4 w-40" />
+              </li>
+            ))
+          ) : lista.length === 0 ? (
+            <li className="px-4 py-3 text-sm text-suave">{empresa ? 'Nenhuma candidatura encontrada.' : 'Nenhuma conta encontrada.'}</li>
+          ) : (
+            lista.map((item) => (
+              <li key={item.chave}>
+                <button type="button" onClick={() => abrir(item)} disabled={Boolean(abrindo)} className="flex w-full items-center gap-3 px-4 py-2 text-left transition-colors hover:bg-blush/40 disabled:opacity-60">
+                  <Avatar nome={item.nome} foto={item.foto} tamanho="md" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold text-tinta">{item.nome}</span>
+                    <span className="block truncate text-xs text-suave">{item.detalhe}</span>
+                  </span>
+                  {abrindo === item.chave ? <span className="text-xs text-suave">Abrindo…</span> : <Icone nome="mensagem" tamanho={18} className="text-rosa" />}
+                </button>
+              </li>
+            ))
+          )}
+        </ul>
+        {!empresa && <p className="border-t border-rosa/10 px-4 py-2.5 text-[11px] text-suave">Quem não segue você recebe sua mensagem como solicitação e decide se aceita.</p>}
+      </div>
+    </div>,
+    document.body
+  )
+}
+
+/* ------------------------------------------------------------------ lista */
+
+function ItemConversa({ c, ativa, base, digitando }) {
+  const tema = temaPorId(c.tema)
+  const naoLida = c.naoLidas > 0
   return (
     <li>
       <Link
-        to={para}
+        to={`${base}/${c.ref}`}
         aria-current={ativa ? 'page' : undefined}
-        className={cn('flex items-center gap-3 px-4 py-3 transition-colors', ativa ? 'bg-blush' : 'hover:bg-papel')}
+        className={cn('group relative flex items-center gap-3 rounded-2xl px-3 py-2.5 transition-colors', ativa ? 'bg-blush/70' : 'hover:bg-blush/35')}
       >
-        <Avatar nome={c.participante.nome} foto={c.participante.foto} tamanho="md" />
+        <span className="relative shrink-0">
+          <Avatar nome={c.participante.nome} foto={c.participante.foto} tamanho="lg" className={cn('size-14 text-base', c.participante.tipo === 'empresa' && 'rounded-2xl')} />
+          {c.presenca?.online && <span className="absolute right-0.5 bottom-0.5 size-3.5 rounded-full bg-sucesso ring-[3px] ring-white" aria-label="online" />}
+        </span>
         <span className="min-w-0 flex-1">
-          <span className="flex items-baseline justify-between gap-2">
-            <span className={cn('truncate', c.naoLidas ? 'font-bold text-tinta' : 'font-semibold text-tinta')}>{c.participante.nome}</span>
-            <span className={cn('shrink-0 text-[11px] tabular-nums', c.naoLidas ? 'font-bold text-vinho' : 'text-suave')}>{tempoRelativo(c.ultimaEm ?? c.atualizadaEm)}</span>
+          <span className="flex items-center gap-1.5">
+            <span className={cn('truncate text-[15px]', naoLida ? 'font-bold text-tinta' : 'font-medium text-tinta')}>{c.participante.nome}</span>
+            {c.participante.tipo === 'empresa' && <span className="shrink-0 rounded-full bg-blush px-1.5 text-[9px] font-bold text-vinho uppercase">Empresa</span>}
+            {c.fixada && <Icone nome="estrela" tamanho={12} className="shrink-0 text-rosa" />}
+            {c.silenciada && <Icone nome="sino" tamanho={12} className="shrink-0 text-suave" />}
           </span>
-          {c.vaga && <span className="block truncate text-xs font-medium text-vinho">{c.vaga}</span>}
-          <span className="flex items-center gap-2">
-            <span className={cn('min-w-0 flex-1 truncate text-sm', c.naoLidas ? 'font-semibold text-tinta' : 'text-suave')}>
-              {c.ultimaMinha && (
-                <span className={cn('mr-1 text-xs', c.ultimaLida ? 'text-vinho' : 'text-suave')} aria-label={c.ultimaLida ? 'lida' : 'enviada'}>
-                  {c.ultimaLida ? '✓✓' : '✓'}
-                </span>
-              )}
-              {c.ultimaMensagem}
-            </span>
-            {c.bloqueada && <span className="shrink-0 rounded-full bg-papel-2 px-2 text-[10px] font-bold text-suave uppercase">Bloqueada</span>}
-            {c.naoLidas > 0 && (
-              <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-vinho px-1.5 text-[11px] font-bold text-white" aria-label={`${c.naoLidas} não lidas`}>
-                {c.naoLidas}
+          <span className={cn('flex min-w-0 items-center gap-1 text-[13px]', naoLida ? 'font-semibold text-tinta' : 'text-suave')}>
+            {digitando ? (
+              <span className="font-semibold" style={{ color: tema.destaque }}>
+                digitando…
               </span>
+            ) : (
+              <>
+                <span className="truncate">{c.ultimaMinha && c.ultimaStatus === 'vista' ? 'Visto' : c.ultimaMensagem}</span>
+                <span className="shrink-0">· {tempoRelativo(c.ultimaEm).replace('há ', '')}</span>
+              </>
             )}
           </span>
+          {c.vaga && <span className="block truncate text-[11px] text-rosa">{c.vaga}</span>}
         </span>
+        {naoLida && <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundImage: tema.balao }} aria-label={`${c.naoLidas} não lidas`} />}
       </Link>
     </li>
   )
 }
 
-function NovaConversa({ aoFechar }) {
-  const navigate = useNavigate()
-  const [busca, setBusca] = useState('')
-  const [pessoas, setPessoas] = useState(null)
-  const [erro, setErro] = useState('')
-  const [abrindo, setAbrindo] = useState(null)
+/* ------------------------------------------------------------------ página */
 
-  useEffect(() => {
-    let ativo = true
-    const espera = setTimeout(
-      () =>
-        lerPerfis({ busca })
-          .then((r) => ativo && setPessoas(r.perfis))
-          .catch((e) => ativo && setErro(e.message)),
-      busca ? 250 : 0
-    )
-    return () => {
-      ativo = false
-      clearTimeout(espera)
-    }
-  }, [busca])
-
-  async function abrir(pessoa) {
-    setAbrindo(pessoa.id)
-    setErro('')
-    try {
-      const r = await abrirConversaCandidata(pessoa.id)
-      aoFechar()
-      navigate(`/candidata/mensagens/candidatas/${r.conversa.id}`)
-    } catch (e) {
-      setErro(e.message)
-      setAbrindo(null)
-    }
-  }
-
-  const lista = (pessoas ?? []).slice().sort((a, b) => Number(b.seguindo) - Number(a.seguindo)).slice(0, 20)
-
-  return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex items-center gap-2 border-b border-linha px-4 py-3">
-        <button type="button" onClick={aoFechar} className="grid size-9 place-items-center rounded-full text-tinta-2 hover:bg-papel-2" aria-label="Voltar para as conversas">
-          <Icone nome="voltar" tamanho={18} />
-        </button>
-        <h2 className="font-display text-lg text-tinta">Nova conversa</h2>
-      </div>
-      <div className="p-3">
-        <Entrada type="search" autoFocus value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por nome, área ou interesse" aria-label="Buscar candidata" className="h-10 rounded-full" />
-      </div>
-      {erro && (
-        <Aviso tipo="erro" className="mx-3 mb-2">
-          {erro}
-        </Aviso>
-      )}
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        {pessoas === null && !erro ? (
-          <p className="px-4 py-3 text-sm text-suave">Carregando…</p>
-        ) : lista.length === 0 ? (
-          <p className="px-4 py-3 text-sm text-suave">{busca ? 'Nenhuma candidata encontrada.' : 'Ainda não há outras candidatas com perfil público.'}</p>
-        ) : (
-          <ul>
-            {lista.map((p) => (
-              <li key={p.id}>
-                <button type="button" disabled={abrindo !== null} onClick={() => abrir(p)} className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-papel disabled:opacity-60">
-                  <Avatar nome={p.nome} foto={p.foto} tamanho="md" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-semibold text-tinta">{p.nome}</span>
-                    <span className="block truncate text-xs text-suave">{[p.area, p.seguindo && 'você segue'].filter(Boolean).join(' · ') || 'Área não informada'}</span>
-                  </span>
-                  <span className="text-xs font-semibold text-vinho">{abrindo === p.id ? 'Abrindo…' : 'Conversar'}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    </div>
-  )
-}
-
-function usePessoasNaBusca(busca, daCandidata) {
-  const [estado, setEstado] = useState({ termo: '', pessoas: [], carregando: false, erro: '' })
-  const [candidaturas, setCandidaturas] = useState(null)
-  const termo = busca.trim()
-
-  useEffect(() => {
-    if (daCandidata || !termo || candidaturas) return undefined
-    let ativo = true
-    listarCandidaturasEmpresa()
-      .then((r) => ativo && setCandidaturas(r.candidaturas ?? []))
-      .catch((e) => ativo && setEstado((s) => ({ ...s, erro: e.message })))
-    return () => {
-      ativo = false
-    }
-  }, [daCandidata, termo, candidaturas])
-
-  useEffect(() => {
-    if (!daCandidata || termo.length < 2) return undefined
-    let ativo = true
-    const espera = setTimeout(() => {
-      setEstado((s) => ({ ...s, carregando: true }))
-      lerPerfis({ busca: termo })
-        .then((r) => ativo && setEstado({ termo, carregando: false, erro: '', pessoas: (r.perfis ?? []).slice(0, 8).map((p) => ({ chave: `u${p.id}`, id: p.id, nome: p.nome, foto: p.foto, detalhe: p.area || 'Integrante da Bloom' })) }))
-        .catch((e) => ativo && setEstado({ termo, carregando: false, erro: e.message, pessoas: [] }))
-    }, 300)
-    return () => {
-      ativo = false
-      clearTimeout(espera)
-    }
-  }, [daCandidata, termo])
-
-  if (!termo || (daCandidata && termo.length < 2)) return { pessoas: [], carregando: false, erro: '' }
-  if (daCandidata) return { ...estado, carregando: estado.carregando || estado.termo !== termo }
-  const alvo = termo.toLowerCase()
-  const pessoas = (candidaturas ?? [])
-    .filter((c) => c.candidata.nome.toLowerCase().includes(alvo) || c.vaga.titulo.toLowerCase().includes(alvo))
-    .slice(0, 8)
-    .map((c) => ({ chave: `c${c.id}`, candidaturaId: c.id, nome: c.candidata.nome, foto: c.candidata.foto, detalhe: `${c.vaga.titulo} · ${c.status}` }))
-  return { pessoas, carregando: candidaturas === null && !estado.erro, erro: estado.erro }
-}
-
-function ResultadosPessoas({ termo, daCandidata, base, conversas }) {
-  const navigate = useNavigate()
-  const { pessoas, carregando, erro } = usePessoasNaBusca(termo, daCandidata)
-  const [abrindo, setAbrindo] = useState(null)
-  const [falha, setFalha] = useState('')
-  if (!termo.trim()) return null
-  if (daCandidata && termo.trim().length < 2) return null
-
-  async function abrir(p) {
-    setAbrindo(p.chave)
-    setFalha('')
-    try {
-      if (p.candidaturaId) {
-        const r = await abrirConversa(p.candidaturaId)
-        navigate(`${base}/${r.conversa.id}`)
-      } else {
-        const r = await abrirConversaCandidata(p.id)
-        navigate(`${base}/candidatas/${r.conversa.id}`)
-      }
-    } catch (e) {
-      setFalha(e.message)
-    } finally {
-      setAbrindo(null)
-    }
-  }
-
-  const jaConversa = (p) => (p.candidaturaId ? conversas.empresas?.some((c) => c.candidaturaId === p.candidaturaId) : conversas.candidatas?.some((c) => c.participante.id === p.id))
-
-  return (
-    <div className="border-t border-linha">
-      <p className="px-4 pt-3 pb-1 text-[11px] font-bold tracking-[0.12em] text-suave uppercase">{daCandidata ? 'Pessoas na Bloom' : 'Candidatas das suas vagas'}</p>
-      {(erro || falha) && (
-        <Aviso tipo="erro" className="mx-3 my-2">
-          {falha || erro}
-        </Aviso>
-      )}
-      {carregando ? (
-        <p className="px-4 py-3 text-sm text-suave">Buscando…</p>
-      ) : pessoas.length === 0 ? (
-        <p className="px-4 py-3 text-sm text-suave">{daCandidata ? 'Nenhuma integrante encontrada.' : 'Nenhuma candidata das suas vagas com esse nome.'}</p>
-      ) : (
-        <ul>
-          {pessoas.map((p) => (
-            <li key={p.chave}>
-              <button type="button" disabled={abrindo !== null} onClick={() => abrir(p)} className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-papel disabled:opacity-60">
-                <Avatar nome={p.nome} foto={p.foto} tamanho="md" />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-semibold text-tinta">{p.nome}</span>
-                  <span className="block truncate text-xs text-suave">{p.detalhe}</span>
-                </span>
-                <span className="shrink-0 rounded-full bg-blush px-2.5 py-1 text-xs font-semibold text-vinho">{abrindo === p.chave ? 'Abrindo…' : jaConversa(p) ? 'Abrir' : 'Conversar'}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  )
-}
-
-function SemConversa({ podeIniciar, aoIniciar }) {
-  return (
-    <div className="flex h-full flex-col items-center justify-center gap-3 bg-papel p-8 text-center">
-      <span className="grid size-16 place-items-center rounded-full bg-blush text-vinho">
-        <Icone nome="mensagem" tamanho={28} />
-      </span>
-      <h2 className="font-display text-xl text-tinta">Suas mensagens</h2>
-      <p className="max-w-sm text-sm text-tinta-2">
-        {podeIniciar
-          ? 'Escolha uma conversa ao lado ou comece uma nova com outra integrante da Bloom.'
-          : 'Escolha uma conversa ao lado. Uma conversa começa pela página de uma candidatura.'}
-      </p>
-      {podeIniciar && (
-        <button type="button" onClick={aoIniciar} className="mt-1 inline-flex items-center gap-2 rounded-full bg-vinho px-5 py-2.5 text-sm font-semibold text-white hover:bg-vinho-escuro">
-          <Icone nome="mais" tamanho={16} /> Nova conversa
-        </button>
-      )}
-    </div>
-  )
-}
-
-function useAlturaDisponivel() {
-  const ref = useRef(null)
-  const [altura, setAltura] = useState(null)
-  useLayoutEffect(() => {
-    const medir = () => {
-      if (!ref.current) return
-      const topo = ref.current.getBoundingClientRect().top + window.scrollY
-      const principal = ref.current.closest('main') ?? ref.current.parentElement
-      const folga = parseFloat(getComputedStyle(principal).paddingBottom) || 0
-      setAltura(Math.max(420, Math.floor(window.innerHeight - topo - folga)))
-    }
-    medir()
-    window.addEventListener('resize', medir)
-    const observador = new ResizeObserver(medir)
-    const principal = ref.current?.closest('main') ?? ref.current?.parentElement
-    if (principal) observador.observe(principal)
-    return () => {
-      window.removeEventListener('resize', medir)
-      observador.disconnect()
-    }
-  }, [])
-  return [ref, altura]
-}
-
-export function Mensagens({ base = '/candidata/mensagens', selecionada = null }) {
+export function Mensagens({ base = '/candidata/mensagens' }) {
   const { id } = useParams()
+  const ref = ehRef(id) ? id : null
+  const navigate = useNavigate()
   const [parametros, setParametros] = useSearchParams()
-  const daCandidata = base === '/candidata/mensagens'
-  const aberta = selecionada && id ? { tipo: selecionada, id } : null
-  const aba = !daCandidata ? 'empresas' : aberta ? aberta.tipo : parametros.get('aba') === 'empresas' ? 'empresas' : 'candidatas'
-  const [listas, setListas] = useState({ candidatas: null, empresas: null })
+  const empresa = base.startsWith('/empresa')
+  const caixa = !empresa && parametros.get('caixa') === 'solicitacoes' ? 'solicitacoes' : 'principal'
+  const sessao = useSessao()
+  const [dados, setDados] = useState({ conversas: null, solicitacoes: 0 })
   const [erro, setErro] = useState('')
   const [busca, setBusca] = useState('')
-  const [novaConversa, setNovaConversa] = useState(false)
-  const [caixa, altura] = useAlturaDisponivel()
-
-  const recarregar = useCallback(async () => {
-    try {
-      const [candidatas, empresas] = await Promise.all([daCandidata ? listarConversasCandidatas() : Promise.resolve({ conversas: [] }), listarConversas()])
-      setListas({ candidatas: candidatas.conversas ?? [], empresas: empresas.conversas ?? [] })
-      setErro('')
-      window.dispatchEvent(new Event(EVENTO_MENSAGENS))
-    } catch (e) {
-      setErro(e.message)
-    }
-  }, [daCandidata])
-
-  useEffect(() => {
-    recarregar()
-    const t = setInterval(() => document.visibilityState === 'visible' && recarregar(), INTERVALO_LISTA)
-    return () => clearInterval(t)
-  }, [recarregar])
-
-  useEffect(() => {
-    if (!aberta) return
-    const t = setTimeout(recarregar, 800)
-    return () => clearTimeout(t)
-  }, [aberta?.tipo, aberta?.id])
+  const [nova, setNova] = useState(false)
+  const [digitando, setDigitando] = useState({})
 
   useEffect(() => {
     document.title = 'Mensagens · BLOOM'
   }, [])
 
-  const conversas = listas[aba]
-  const alvo = busca.trim().toLowerCase()
-  const filtradas = (conversas ?? []).filter((c) => !alvo || c.participante.nome.toLowerCase().includes(alvo) || (c.vaga ?? '').toLowerCase().includes(alvo))
-  const naoLidas = (lista) => (lista ?? []).reduce((t, c) => t + c.naoLidas, 0)
-  const rota = (c) => (aba === 'candidatas' ? `${base}/candidatas/${c.id}` : `${base}/${c.id}`)
+  const recarregar = useCallback(async () => {
+    try {
+      const r = await listarConversasDirect(caixa)
+      setDados({ conversas: r.conversas, solicitacoes: r.solicitacoes })
+      setErro('')
+    } catch (e) {
+      setErro(e.message)
+    }
+  }, [caixa])
 
-  const abas = [
-    { id: 'candidatas', rotulo: 'Candidatas', icone: 'grupo', total: naoLidas(listas.candidatas) },
-    { id: 'empresas', rotulo: 'Empresas', icone: 'predio', total: naoLidas(listas.empresas) },
-  ]
+  useEffect(() => {
+    setDados((d) => ({ ...d, conversas: null }))
+    recarregar()
+  }, [recarregar])
+
+  // A lista acompanha os eventos em tempo real (sem perguntar ao servidor de tempos em tempos).
+  const espera = useRef(null)
+  const recarregarLogo = useCallback(() => {
+    clearTimeout(espera.current)
+    espera.current = setTimeout(recarregar, 250)
+  }, [recarregar])
+
+  useEffect(
+    () =>
+      ouvirTempoReal(['mensagem', 'lida', 'conversa', 'apagada', 'presenca', 'digitando'], (d, tipo) => {
+        if (tipo === 'presenca') {
+          setDados((x) => ({
+            ...x,
+            conversas: x.conversas?.map((c) =>
+              c.participante.tipo === d.conta.tipo && c.participante.id === d.conta.id ? { ...c, presenca: d.oculta ? { visivel: false } : { visivel: true, online: d.online, ultimoAcesso: d.ultimoAcesso } } : c
+            ),
+          }))
+          return
+        }
+        if (tipo === 'digitando') {
+          setDigitando((x) => ({ ...x, [d.conversa]: Date.now() + 4500 }))
+          setTimeout(() => setDigitando((x) => ({ ...x })), 4600)
+          return
+        }
+        if (tipo === 'mensagem') setDigitando((x) => ({ ...x, [d.conversa]: 0 }))
+        recarregarLogo()
+      }),
+    [recarregarLogo]
+  )
+
+  function trocarCaixa(nova) {
+    setParametros(nova === 'solicitacoes' ? { caixa: 'solicitacoes' } : {}, { replace: true })
+  }
+
+  const termo = busca.trim().toLowerCase()
+  const lista = (dados.conversas ?? []).filter((c) => !termo || `${c.participante.nome} ${c.vaga ?? ''}`.toLowerCase().includes(termo))
+  const nome = sessao?.usuario?.nome ?? ''
 
   return (
-    <div
-      ref={caixa}
-      style={altura ? { height: altura } : undefined}
-      className="-mx-4 flex h-[calc(100dvh-9rem)] overflow-hidden border-y border-linha bg-branco sm:-mx-6 lg:mx-0 lg:rounded-2xl lg:border"
-    >
+    <div className="-mx-4 -my-8 sm:-mx-6 lg:-mx-10 lg:-my-10">
       <h1 className="sr-only">Mensagens</h1>
-
-      <section className={cn('flex min-h-0 w-full flex-col border-linha lg:w-[340px] lg:shrink-0 lg:border-r', aberta && 'max-lg:hidden')} aria-label="Conversas">
-        {novaConversa ? (
-          <NovaConversa aoFechar={() => setNovaConversa(false)} />
-        ) : (
-          <>
-            <div className="flex items-center justify-between gap-2 px-4 pt-4">
-              <h2 className="font-display text-2xl text-tinta">Mensagens</h2>
-              {daCandidata && (
+      <div className="flex h-[calc(100dvh-4rem)] overflow-hidden border-rosa/10 bg-white lg:m-6 lg:h-[calc(100dvh-7rem)] lg:rounded-[1.75rem] lg:border lg:shadow-[0_24px_60px_-40px_rgba(94,26,50,0.45)]">
+        {/* Lista de conversas */}
+        <section aria-label="Conversas" className={cn('flex w-full shrink-0 flex-col border-rosa/10 md:w-[340px] md:border-r lg:w-[380px]', ref && 'hidden md:flex')}>
+          <header className="flex h-[4.5rem] shrink-0 items-center justify-between px-5">
+            <span className="flex min-w-0 items-center gap-2">
+              <Borboleta tamanho={22} className="shrink-0 text-rosa" />
+              <span className="truncate font-display text-xl text-vinho-escuro">{nome || 'Mensagens'}</span>
+            </span>
+            <button type="button" onClick={() => setNova(true)} aria-label="Nova mensagem" title="Nova mensagem" className="grid size-10 place-items-center rounded-full text-tinta transition-colors hover:bg-blush hover:text-vinho">
+              <Icone nome="editar" tamanho={21} />
+            </button>
+          </header>
+          <div className="px-4 pb-2">
+            <label className="relative block">
+              <span className="sr-only">Pesquisar conversas</span>
+              <Icone nome="busca" tamanho={16} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-suave" />
+              <input
+                type="search"
+                value={busca}
+                onChange={(e) => setBusca(e.target.value)}
+                placeholder="Pesquisar"
+                className="h-10 w-full rounded-full border border-transparent bg-blush/40 pr-4 pl-10 text-sm text-tinta placeholder:text-suave transition-colors focus:border-rosa/40 focus:bg-white focus:ring-4 focus:ring-rosa/10 focus:outline-none"
+              />
+            </label>
+          </div>
+          {!empresa && (
+            <div role="tablist" aria-label="Caixas de mensagens" className="flex border-b border-rosa/10 px-4">
+              {[
+                { id: 'principal', rotulo: 'Principal' },
+                { id: 'solicitacoes', rotulo: 'Solicitações', total: dados.solicitacoes },
+              ].map((a) => (
                 <button
+                  key={a.id}
                   type="button"
-                  onClick={() => setNovaConversa(true)}
-                  className="grid size-10 place-items-center rounded-full bg-blush text-vinho transition-colors hover:bg-vinho hover:text-white"
-                  aria-label="Nova conversa"
-                  title="Nova conversa"
+                  role="tab"
+                  aria-selected={caixa === a.id}
+                  onClick={() => trocarCaixa(a.id)}
+                  className={cn('relative flex-1 py-3 text-sm font-semibold transition-colors', caixa === a.id ? 'text-tinta' : 'text-suave hover:text-tinta-2')}
                 >
-                  <Icone nome="editar" tamanho={18} />
+                  {a.rotulo}
+                  {a.total > 0 && <span className="ml-1.5 rounded-full bg-rosa px-1.5 text-[11px] text-white">{a.total}</span>}
+                  <span aria-hidden="true" className={cn('absolute inset-x-6 bottom-0 h-[2px] rounded-full bg-tinta transition-opacity', caixa === a.id ? 'opacity-100' : 'opacity-0')} />
                 </button>
-              )}
+              ))}
             </div>
-            <div className="px-3 pt-3">
-              <Entrada type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder={daCandidata ? 'Buscar conversa ou pessoa' : 'Buscar conversa ou candidata'} aria-label="Buscar conversa ou pessoa" className="h-10 rounded-full" />
-            </div>
-            {daCandidata && (
-              <div role="tablist" aria-label="Tipo de conversa" className="mt-3 flex border-b border-linha px-2">
-                {abas.map((a) => (
-                  <button
-                    key={a.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={aba === a.id}
-                    onClick={() => setParametros(a.id === 'candidatas' ? {} : { aba: a.id }, { replace: true })}
-                    className={cn(
-                      'inline-flex h-11 flex-1 items-center justify-center gap-1.5 border-b-2 text-sm font-semibold transition-colors',
-                      aba === a.id ? 'border-vinho text-vinho' : 'border-transparent text-tinta-2 hover:text-tinta'
-                    )}
-                  >
-                    <Icone nome={a.icone} tamanho={15} /> {a.rotulo}
-                    {a.total > 0 && <span className="rounded-full bg-vinho px-1.5 text-[11px] font-bold text-white tabular-nums">{a.total}</span>}
-                  </button>
-                ))}
-              </div>
+          )}
+          {erro && <Aviso tipo="erro" className="m-3">{erro}</Aviso>}
+          <div className="min-h-0 flex-1 overflow-y-auto px-2 py-2">
+            {caixa === 'solicitacoes' && (
+              <p className="px-3 pb-2 text-xs leading-relaxed text-suave">Mensagens de quem ainda não tem conversa aceita com você. Ninguém sabe que você viu até você aceitar.</p>
             )}
-            {erro && (
-              <Aviso tipo="erro" className="m-3">
-                {erro}
-              </Aviso>
-            )}
-            <div className="min-h-0 flex-1 overflow-y-auto">
-              {conversas === null ? (
-                <div className="flex flex-col gap-2 p-3">
-                  {[0, 1, 2].map((i) => (
-                    <Esqueleto key={i} className="h-16 rounded-xl" />
-                  ))}
+            {dados.conversas === null ? (
+              [0, 1, 2, 3].map((i) => (
+                <div key={i} className="flex items-center gap-3 px-3 py-2.5">
+                  <Esqueleto className="size-14 shrink-0 rounded-full" />
+                  <div className="flex flex-1 flex-col gap-2">
+                    <Esqueleto className="h-3.5 w-36" />
+                    <Esqueleto className="h-3 w-48" />
+                  </div>
                 </div>
-              ) : filtradas.length === 0 ? (
-                <p className={cn('px-5 text-center text-sm text-suave', busca ? 'py-3' : 'py-6')}>
-                  {busca
-                    ? 'Nenhuma conversa com esse nome.'
-                    : aba === 'candidatas'
-                      ? 'Nenhuma conversa ainda. Toque no lápis para começar uma, ou use "Mensagem" no perfil de outra integrante.'
-                      : daCandidata
-                        ? 'Uma conversa com empresa começa pela página de uma candidatura, com o botão de mensagem.'
-                        : 'Uma conversa começa pela página de uma candidatura, com o botão de mensagem.'}
-                </p>
-              ) : (
-                <ul className="divide-y divide-linha">
-                  {filtradas.map((c) => (
-                    <ItemConversa key={`${aba}-${c.id}`} c={c} para={rota(c)} ativa={aberta?.tipo === aba && String(aberta.id) === String(c.id)} />
-                  ))}
-                </ul>
-              )}
-              {conversas !== null && <ResultadosPessoas termo={busca} daCandidata={daCandidata} base={base} conversas={listas} />}
-            </div>
-          </>
-        )}
-      </section>
+              ))
+            ) : lista.length === 0 ? (
+              <p className="px-4 py-10 text-center text-sm text-suave">
+                {termo ? 'Nenhuma conversa com esse nome.' : caixa === 'solicitacoes' ? 'Nenhuma solicitação de mensagem.' : 'Nenhuma conversa ainda.'}
+              </p>
+            ) : (
+              <ul className="flex flex-col">
+                {lista.map((c) => (
+                  <ItemConversa key={c.ref} c={c} ativa={c.ref === ref} base={base} digitando={(digitando[c.ref] ?? 0) > Date.now()} />
+                ))}
+              </ul>
+            )}
+          </div>
+        </section>
 
-      <section className={cn('min-h-0 min-w-0 flex-1', !aberta && 'max-lg:hidden')} aria-label="Conversa">
-        {aberta ? (
-          <Chat key={`${aberta.tipo}-${aberta.id}`} tipo={aberta.tipo} id={aberta.id} base={base} aoMudar={recarregar} className="h-full" />
-        ) : (
-          <SemConversa podeIniciar={daCandidata} aoIniciar={() => setNovaConversa(true)} />
-        )}
-      </section>
+        {/* Conversa aberta */}
+        <section aria-label="Conversa" className={cn('min-w-0 flex-1', ref ? 'flex' : 'hidden md:flex')}>
+          {ref ? (
+            <JanelaConversa key={ref} conversaRef={ref} base={base} aoMudarLista={recarregarLogo} aoVoltar={() => navigate(caixa === 'solicitacoes' ? `${base}?caixa=solicitacoes` : base)} />
+          ) : (
+            <div className="relative grid flex-1 place-items-center overflow-hidden bg-[radial-gradient(ellipse_70%_60%_at_50%_40%,rgba(244,228,233,0.8),transparent_70%)] p-8 text-center">
+              <Borboleta tamanho={340} className="pointer-events-none absolute -right-16 -bottom-20 rotate-[-14deg] text-rosa/[0.05]" />
+              <div className="relative flex flex-col items-center">
+                <span className="grid size-24 place-items-center rounded-full border-2 border-tinta text-tinta">
+                  <Icone nome="mensagem" tamanho={42} />
+                </span>
+                <p className="mt-4 font-display text-2xl text-vinho-escuro">Suas mensagens</p>
+                <p className="mt-1 max-w-xs text-sm text-tinta-2">
+                  {empresa ? 'Converse com as candidatas das suas vagas, em tempo real.' : 'Envie mensagens privadas para outras integrantes e para as empresas das suas candidaturas.'}
+                </p>
+                <Botao className="mt-5" onClick={() => setNova(true)}>
+                  Enviar mensagem
+                </Botao>
+              </div>
+            </div>
+          )}
+        </section>
+      </div>
+      {nova && <NovaMensagem empresa={empresa} base={base} aoFechar={() => setNova(false)} />}
     </div>
   )
+}
+
+/** Endereços antigos (/mensagens/12 e /mensagens/candidatas/12) levam ao formato novo (c12 / d12). */
+export function RedirecionarConversaAntiga({ base, tipo }) {
+  const { id } = useParams()
+  if (ehRef(id)) return <Mensagens base={base} />
+  return <Navigate to={`${base}/${tipo === 'candidatas' ? 'd' : 'c'}${id}`} replace />
 }
 
 export default Mensagens

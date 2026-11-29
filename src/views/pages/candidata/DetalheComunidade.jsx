@@ -29,6 +29,7 @@ import {
   tirarDaComunidade,
 } from '../../services/recursos'
 import { cn } from '../../lib/cn'
+import BotaoVoltar from '../../components/ui/BotaoVoltar'
 
 const dataLonga = (d) => new Date(d).toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' })
 
@@ -488,9 +489,7 @@ function DetalheComunidade() {
 
   return (
     <div className="flex flex-col gap-5">
-      <Link to="/candidata/comunidades" className="inline-flex w-fit items-center gap-1 text-sm font-semibold text-tinta-2 hover:text-vinho">
-        <Icone nome="voltar" tamanho={16} /> Comunidades
-      </Link>
+      <BotaoVoltar para="/candidata/comunidades" rotulo="Comunidades" />
 
       <header className="overflow-hidden rounded-2xl border border-linha bg-branco">
         <CapaComunidade capa={comunidade.capa} className="h-36 sm:h-52">

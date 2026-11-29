@@ -2,7 +2,8 @@ import { forwardRef, useId } from 'react'
 import { cn } from '../../lib/cn'
 
 export const estiloControle =
-  'w-full rounded-md border border-linha-forte bg-branco px-3.5 text-sm text-tinta placeholder:text-suave transition-colors hover:border-suave focus:border-vinho focus:ring-[3px] focus:ring-vinho/30 focus:outline-none focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-papel-2 disabled:text-suave aria-invalid:border-erro'
+  // Mesmo estilo dos campos das telas de login e cadastro.
+  'w-full rounded-xl border border-vinho-escuro/15 bg-white/75 px-3.5 text-sm text-tinta placeholder:text-suave transition-[border-color,box-shadow,background-color] duration-300 hover:border-rosa/40 focus:border-rosa focus:bg-white focus:ring-4 focus:ring-rosa/15 focus:outline-none focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-papel-2 disabled:text-suave aria-invalid:border-erro/70'
 
 export const Entrada = forwardRef(function Entrada({ className, ...props }, ref) {
   return <input ref={ref} className={cn(estiloControle, 'h-11', className)} {...props} />
@@ -54,7 +55,7 @@ export function Campo({ rotulo, opcional, obrigatorio, ajuda, erro, acessorio, r
 
 export function Aviso({ tipo = 'info', className, children, ...props }) {
   const cores = {
-    info: 'border-linha bg-papel-2 text-tinta-2',
+    info: 'border-rosa/15 bg-blush/50 text-tinta-2',
     sucesso: 'border-sucesso/25 bg-sucesso-claro text-sucesso',
     erro: 'border-erro/25 bg-erro-claro text-erro',
     alerta: 'border-alerta/25 bg-alerta-claro text-alerta',
@@ -62,7 +63,7 @@ export function Aviso({ tipo = 'info', className, children, ...props }) {
   return (
     <div
       role={tipo === 'erro' ? 'alert' : 'status'}
-      className={cn('rounded-md border px-4 py-3 text-sm leading-relaxed', cores[tipo], className)}
+      className={cn('animar-entrada rounded-xl border px-4 py-3 text-sm leading-relaxed', cores[tipo], className)}
       {...props}
     >
       {children}

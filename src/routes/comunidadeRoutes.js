@@ -6,7 +6,7 @@ const router = Router();
 
 router.use(exigirLogin(["usuaria"]));
 
-export const corpoComImagem = express.json({ limit: "3mb" });
+export const corpoComImagem = express.json({ limit: "12mb" });
 
 router.get("/feed", C.feed);
 router.get("/em-alta", C.emAlta);

@@ -7,6 +7,7 @@ import Avatar from '../comunidade/Avatar'
 import SeloPremium from '../conta/SeloPremium'
 import { sair } from '../../services/auth'
 import { contarMensagensNaoLidas, contarNaoLidas, EVENTO_MENSAGENS, EVENTO_NOTIFICACOES } from '../../services/recursos'
+import { iniciarTempoReal, ouvirTempoReal } from '../../services/direct'
 import { cn } from '../../lib/cn'
 
 function lerRecolhido(chave) {
@@ -35,7 +36,7 @@ function Rotulo({ recolhido, children }) {
       {recolhido && (
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 left-full z-50 ml-3 -translate-y-1/2 rounded-md bg-tinta px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap text-white opacity-0 shadow-dica transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+          className="pointer-events-none absolute top-1/2 left-full z-50 ml-3 -translate-y-1/2 rounded-lg bg-vinho-escuro px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap text-white opacity-0 shadow-dica transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
         >
           {children}
         </span>
@@ -49,20 +50,24 @@ function ItemMenu({ item, recolhido, sub = false, aoNavegar }) {
   const ativoExtra = usaPrefixo(item, pathname)
   const estilo = (ativo) =>
     cn(
-      'group relative flex items-center gap-3 rounded-lg font-medium transition-colors',
+      'group relative flex items-center gap-3 rounded-xl font-medium transition-[background-color,color,box-shadow,transform] duration-300 ease-(--ease-bloom)',
       recolhido ? 'h-11 justify-center px-0' : sub ? 'h-10 px-3 pl-11 text-sm' : 'h-11 px-3 text-[15px]',
-      ativo ? 'bg-vinho text-white' : 'text-tinta-2 hover:bg-blush hover:text-vinho'
+      ativo ? 'item-ativo-bloom' : 'text-tinta-2 hover:translate-x-0.5 hover:bg-blush/70 hover:text-vinho-escuro'
     )
   const conteudo = (
     <>
-      <Icone nome={item.icone} tamanho={sub && !recolhido ? 18 : 20} className={cn('shrink-0', sub && !recolhido && 'absolute left-4')} />
+      <Icone
+        nome={item.icone}
+        tamanho={sub && !recolhido ? 18 : 20}
+        className={cn('shrink-0 transition-transform duration-300 group-hover:scale-110', sub && !recolhido && 'absolute left-4')}
+      />
       <Rotulo recolhido={recolhido}>{item.rotulo}</Rotulo>
       {item.contador > 0 && (
         <span
           className={cn(
-            'grid min-w-5 place-items-center rounded-full bg-vinho px-1.5 text-[11px] leading-5 font-bold text-white tabular-nums',
+            'grid min-w-5 place-items-center rounded-full bg-rosa px-1.5 text-[11px] leading-5 font-bold text-white tabular-nums',
             recolhido ? 'absolute top-1 right-1 min-w-4 px-1 text-[10px] leading-4' : 'ml-auto',
-            'group-[.bg-vinho]:bg-white group-[.bg-vinho]:text-vinho'
+            'group-[.item-ativo-bloom]:bg-white group-[.item-ativo-bloom]:text-vinho'
           )}
           aria-label={`${item.contador} pendentes`}
         >
@@ -94,7 +99,7 @@ function Grupo({ secao, recolhido, aoNavegar }) {
 
   if (recolhido) {
     return (
-      <div className="flex flex-col gap-1 border-t border-linha pt-1">
+      <div className="flex flex-col gap-1 border-t border-rosa/10 pt-1">
         {secao.itens.map((item) => (
           <ItemMenu key={item.para} item={item} recolhido aoNavegar={aoNavegar} />
         ))}
@@ -110,11 +115,11 @@ function Grupo({ secao, recolhido, aoNavegar }) {
         aria-controls={idLista}
         onClick={() => setAberto((v) => !v)}
         className={cn(
-          'flex h-11 w-full items-center gap-3 rounded-lg px-3 text-[15px] font-medium transition-colors hover:bg-blush hover:text-vinho',
+          'group flex h-11 w-full items-center gap-3 rounded-xl px-3 text-[15px] font-medium transition-colors duration-300 hover:bg-blush/70 hover:text-vinho-escuro',
           contemAtivo && !aberto ? 'text-vinho' : 'text-tinta-2'
         )}
       >
-        <Icone nome={secao.icone} tamanho={20} className="shrink-0" />
+        <Icone nome={secao.icone} tamanho={20} className="shrink-0 transition-transform duration-300 group-hover:scale-110" />
         <span className="flex-1 text-left">{secao.grupo}</span>
         <svg viewBox="0 0 12 12" className={cn('size-3 transition-transform duration-200', aberto && 'rotate-180')} aria-hidden="true">
           <path d="m2.5 4.5 3.5 3.5 3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
@@ -131,13 +136,41 @@ function Grupo({ secao, recolhido, aoNavegar }) {
   )
 }
 
-function ConteudoMenu({ config, recolhido, aoNavegar, aoSair }) {
+// Cartão de boas-vindas no topo do menu, com a borboleta como marca d'água.
+function CartaoUsuaria({ usuario, foto, config, premium, aoNavegar }) {
+  const primeiroNome = usuario?.nome?.split(' ')[0]
+  return (
+    <Link
+      to={config.perfil.para}
+      onClick={aoNavegar}
+      className="group relative mx-4 mt-4 flex shrink-0 items-center gap-3 overflow-hidden rounded-2xl border border-rosa/10 bg-[linear-gradient(120deg,rgba(255,255,255,0.85),rgba(244,228,233,0.8))] p-3 [@media(max-height:560px)]:hidden transition-[box-shadow,border-color] duration-300 hover:border-rosa/30 hover:shadow-[0_12px_26px_-18px_rgba(94,26,50,0.6)]"
+    >
+      <Borboleta tamanho={70} className="pointer-events-none absolute -right-3 -bottom-4 rotate-[-12deg] text-rosa/[0.09]" />
+      <span className="relative shrink-0">
+        <Avatar nome={usuario?.nome} foto={foto} tamanho="md" />
+        {premium && <SeloPremium compacto className="absolute -right-1 -bottom-1 size-4 ring-2 ring-branco" />}
+      </span>
+      <span className="relative min-w-0">
+        <span className="block text-[10px] font-bold tracking-[0.2em] text-rosa uppercase">{config.selo ?? 'Olá,'}</span>
+        <span className="block truncate font-display text-[17px] leading-tight text-vinho-escuro">{primeiroNome || 'Minha conta'}</span>
+      </span>
+      <Icone
+        nome="seta"
+        tamanho={15}
+        className="relative ml-auto shrink-0 text-rosa opacity-0 transition-[opacity,transform] duration-300 group-hover:translate-x-0.5 group-hover:opacity-100"
+      />
+    </Link>
+  )
+}
+
+function ConteudoMenu({ config, recolhido, aoNavegar, aoSair, usuario, foto, premium }) {
   return (
     <>
+      {!recolhido && <CartaoUsuaria usuario={usuario} foto={foto} config={config} premium={premium} aoNavegar={aoNavegar} />}
       <nav aria-label={config.rotuloNav} className={cn('flex flex-1 flex-col gap-1 py-4', recolhido ? 'overflow-visible px-3' : 'overflow-y-auto px-4')}>
         {config.secoes.map((secao, i) =>
           secao.divisor ? (
-            <div key={i} className="my-2 border-t border-linha" role="presentation" />
+            <div key={i} className="my-2 h-px shrink-0 bg-[linear-gradient(90deg,transparent,rgba(156,74,99,0.22),transparent)]" role="presentation" />
           ) : secao.grupo ? (
             <Grupo key={secao.grupo} secao={secao} recolhido={recolhido} aoNavegar={aoNavegar} />
           ) : (
@@ -147,27 +180,34 @@ function ConteudoMenu({ config, recolhido, aoNavegar, aoSair }) {
       </nav>
 
       {!recolhido && config.promo && (
-        <div className="mx-4 mb-3 rounded-xl bg-blush p-4">
-          <p className="flex items-center gap-2 text-sm font-semibold text-vinho-escuro">
-            <Icone nome="broto" tamanho={16} /> {config.promo.titulo}
+        <div className="relative mx-4 mb-3 shrink-0 overflow-hidden rounded-2xl [@media(max-height:760px)]:hidden border border-rosa/15 bg-[radial-gradient(ellipse_90%_80%_at_100%_0%,#f2c9d5,transparent_70%),linear-gradient(140deg,#fbf1f4,#f4e4e9)] p-4">
+          <Borboleta
+            tamanho={96}
+            className="pointer-events-none absolute -right-5 -bottom-6 rotate-[-14deg] text-rosa/[0.14] motion-safe:animate-[flutuar_8s_ease-in-out_infinite]"
+          />
+          <p className="relative flex items-center gap-2 text-sm font-semibold text-vinho-escuro">
+            <span className="grid size-7 place-items-center rounded-full bg-white/80 text-rosa">
+              <Icone nome="broto" tamanho={15} />
+            </span>
+            {config.promo.titulo}
           </p>
-          <p className="mt-1 text-xs leading-relaxed text-tinta-2">{config.promo.texto}</p>
+          <p className="relative mt-2 text-xs leading-relaxed text-tinta-2">{config.promo.texto}</p>
           <Link
             to={config.promo.para}
             onClick={aoNavegar}
-            className="mt-3 inline-flex h-8 items-center gap-1.5 rounded-full bg-vinho px-3 text-xs font-semibold text-white hover:bg-vinho-escuro"
+            className="relative mt-3 inline-flex h-8 items-center gap-1.5 rounded-full bg-rosa px-3 text-xs font-semibold text-white shadow-[0_8px_18px_-10px_rgba(156,74,99,0.9)] transition-[background-color,transform] duration-300 hover:-translate-y-px hover:bg-vinho"
           >
             {config.promo.rotuloAcao} <Icone nome="seta" tamanho={13} />
           </Link>
         </div>
       )}
 
-      <div className={cn('border-t border-linha py-3', recolhido ? 'px-3' : 'px-4')}>
+      <div className={cn('border-t border-rosa/10 py-3', recolhido ? 'px-3' : 'px-4')}>
         <button
           type="button"
           onClick={aoSair}
           className={cn(
-            'group relative flex h-11 w-full items-center gap-3 rounded-lg text-[15px] font-medium text-tinta-2 transition-colors hover:bg-blush hover:text-vinho',
+            'group relative flex h-11 w-full items-center gap-3 rounded-xl text-[15px] font-medium text-tinta-2 transition-colors hover:bg-erro-claro hover:text-erro',
             recolhido ? 'justify-center' : 'px-3'
           )}
         >
@@ -195,7 +235,9 @@ function MenuConta({ usuario, foto, config, aoSair, premium }) {
     }
   }, [aberto])
 
-  const item = 'flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm text-tinta-2 hover:bg-papel-2 hover:text-tinta'
+  const item =
+    'group flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-medium text-tinta-2 transition-colors hover:bg-blush/70 hover:text-vinho-escuro'
+  const chip = 'grid size-8 shrink-0 place-items-center rounded-full bg-blush/70 text-rosa transition-colors group-hover:bg-white'
 
   return (
     <div ref={caixa} className="relative">
@@ -204,7 +246,7 @@ function MenuConta({ usuario, foto, config, aoSair, premium }) {
         aria-haspopup="menu"
         aria-expanded={aberto}
         onClick={() => setAberto((v) => !v)}
-        className="flex items-center gap-1.5 rounded-full p-1 transition-colors hover:bg-papel-2 sm:pr-2"
+        className="flex items-center gap-1.5 rounded-full border border-transparent p-1 transition-colors hover:border-rosa/20 hover:bg-white/70 aria-expanded:border-rosa/25 aria-expanded:bg-white sm:pr-2"
       >
         <span className="relative">
           <Avatar nome={usuario?.nome} foto={foto} tamanho="sm" />
@@ -216,22 +258,39 @@ function MenuConta({ usuario, foto, config, aoSair, premium }) {
         <span className="sr-only">Abrir menu da conta</span>
       </button>
       {aberto && (
-        <div role="menu" className="absolute right-0 z-50 mt-2 w-60 overflow-hidden rounded-xl border border-linha bg-branco py-1 shadow-menu">
-          <div className="border-b border-linha px-4 py-3">
-            <p className="flex items-center gap-2 text-sm font-semibold text-tinta">
-              <span className="truncate">{usuario?.nome}</span>
-              {premium && <SeloPremium />}
-            </p>
-            <p className="truncate text-xs text-suave">{usuario?.email}</p>
+        <div
+          role="menu"
+          className="animar-menu absolute right-0 z-50 mt-2 w-64 overflow-hidden rounded-2xl border border-rosa/15 bg-white/95 p-1.5 shadow-[0_24px_48px_-24px_rgba(94,26,50,0.45)] backdrop-blur-xl"
+        >
+          <div className="relative mb-1 flex items-center gap-3 overflow-hidden rounded-xl bg-[linear-gradient(120deg,#fbf1f4,#f4e4e9)] px-3 py-3">
+            <Borboleta tamanho={64} className="pointer-events-none absolute -right-2 -bottom-3 rotate-[-12deg] text-rosa/[0.12]" />
+            <Avatar nome={usuario?.nome} foto={foto} tamanho="md" className="relative" />
+            <div className="relative min-w-0">
+              <p className="flex items-center gap-2 text-sm font-semibold text-vinho-escuro">
+                <span className="truncate">{usuario?.nome}</span>
+                {premium && <SeloPremium />}
+              </p>
+              <p className="truncate text-xs text-tinta-2">{usuario?.email}</p>
+            </div>
           </div>
           <Link role="menuitem" to={config.perfil.para} className={item} onClick={() => setAberto(false)}>
-            <Icone nome={config.perfil.icone ?? 'perfil'} /> {config.perfil.rotulo}
+            <span className={chip}>
+              <Icone nome={config.perfil.icone ?? 'perfil'} tamanho={16} />
+            </span>
+            {config.perfil.rotulo}
           </Link>
           <Link role="menuitem" to={config.configuracoes} className={item} onClick={() => setAberto(false)}>
-            <Icone nome="engrenagem" /> Configurações
+            <span className={chip}>
+              <Icone nome="engrenagem" tamanho={16} />
+            </span>
+            Configurações
           </Link>
-          <button role="menuitem" type="button" className={cn(item, 'border-t border-linha')} onClick={aoSair}>
-            <Icone nome="sair" /> Sair
+          <div className="my-1 h-px bg-rosa/10" role="presentation" />
+          <button role="menuitem" type="button" className={cn(item, 'hover:bg-erro-claro hover:text-erro')} onClick={aoSair}>
+            <span className={cn(chip, 'group-hover:text-erro')}>
+              <Icone nome="sair" tamanho={16} />
+            </span>
+            Sair
           </button>
         </div>
       )}
@@ -250,14 +309,14 @@ function BuscaGeral({ busca }) {
 
   return (
     <form role="search" onSubmit={enviar} className="relative hidden w-full max-w-md sm:block">
-      <Icone nome="busca" tamanho={18} className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-suave" />
+      <Icone nome="busca" tamanho={18} className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-rosa" />
       <input
         type="search"
         value={termo}
         onChange={(e) => setTermo(e.target.value)}
         placeholder={busca.placeholder}
         aria-label={busca.rotulo}
-        className="h-11 w-full rounded-full border border-transparent bg-papel-2 pr-4 pl-11 text-sm text-tinta placeholder:text-suave transition-colors hover:border-linha-forte focus:border-vinho focus:bg-branco focus:ring-[3px] focus:ring-vinho/20 focus:outline-none"
+        className="h-11 w-full rounded-full border border-rosa/15 bg-white/70 pr-4 pl-11 text-sm text-tinta placeholder:text-suave transition-[border-color,box-shadow,background-color] duration-300 hover:border-rosa/40 focus:border-rosa focus:bg-white focus:ring-4 focus:ring-rosa/15 focus:outline-none"
       />
     </form>
   )
@@ -302,6 +361,18 @@ function LayoutPrivado({ config, usuario, foto, contexto, faixa, premium = false
   const [gaveta, setGaveta] = useState(false)
   const botaoFecharGaveta = useRef(null)
 
+  // Uma conexão de tempo real por aba: mensagens, digitação, entrega e presença.
+  useEffect(() => iniciarTempoReal(), [])
+  useEffect(
+    () =>
+      ouvirTempoReal(['mensagem', 'lida', 'conversa'], (dados, tipo) => {
+        if (tipo === 'mensagem' && dados?.propria) return
+        window.dispatchEvent(new Event(EVENTO_MENSAGENS))
+        if (tipo === 'mensagem') window.dispatchEvent(new Event(EVENTO_NOTIFICACOES))
+      }),
+    []
+  )
+
   const [paginaAnterior, setPaginaAnterior] = useState(pathname)
   if (paginaAnterior !== pathname) {
     setPaginaAnterior(pathname)
@@ -335,10 +406,15 @@ function LayoutPrivado({ config, usuario, foto, contexto, faixa, premium = false
   }
 
   const atalho =
-    'grid size-10 place-items-center rounded-full text-tinta-2 transition-colors hover:bg-papel-2 hover:text-vinho aria-[current=page]:bg-blush aria-[current=page]:text-vinho'
+    'grid size-10 place-items-center rounded-full border border-transparent text-tinta-2 transition-[background-color,color,border-color,transform] duration-300 hover:-translate-y-px hover:border-rosa/20 hover:bg-white/80 hover:text-vinho aria-[current=page]:border-rosa/20 aria-[current=page]:bg-blush aria-[current=page]:text-vinho'
 
   return (
-    <div className="min-h-screen bg-papel">
+    <div className="area-bloom fundo-bloom relative isolate min-h-screen overflow-x-clip">
+      {/* Borboleta da Bloom grande e translúcida ao fundo, como nas telas de acesso */}
+      <Borboleta
+        tamanho={100}
+        className="pointer-events-none fixed -right-[22vw] bottom-[-8vh] -z-10 h-auto w-[80vw] rotate-[-10deg] text-[#d98ba3] opacity-[0.10] lg:-right-[6vw] lg:w-[min(46vw,100vh)]"
+      />
       <a
         href="#conteudo"
         className="sr-only z-[70] rounded-md bg-vinho px-4 py-2 text-sm font-semibold text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
@@ -348,15 +424,15 @@ function LayoutPrivado({ config, usuario, foto, contexto, faixa, premium = false
 
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-linha bg-branco transition-[width] duration-300 ease-out lg:flex',
+          'fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-rosa/10 bg-white/75 backdrop-blur-xl transition-[width] duration-300 ease-out lg:flex',
           recolhido ? 'w-[76px]' : 'w-64'
         )}
       >
-        <div className={cn('flex h-16 shrink-0 items-center border-b border-linha', recolhido ? 'justify-center px-2' : 'justify-between pr-3 pl-6')}>
+        <div className={cn('flex h-16 shrink-0 items-center border-b border-rosa/10', recolhido ? 'justify-center px-2' : 'justify-between pr-3 pl-6')}>
           {!recolhido && (
             <Link to={config.inicio} aria-label="BLOOM, ir para o início" className="flex items-center gap-2 rounded-sm">
               <Logo />
-              {config.selo && <span className="rounded-full bg-blush px-2 py-0.5 text-[10px] font-bold tracking-wide text-vinho uppercase">{config.selo}</span>}
+              {config.selo && <span className="rounded-full bg-blush px-2 py-0.5 text-[10px] font-bold tracking-wide text-vinho uppercase ring-1 ring-rosa/15">{config.selo}</span>}
             </Link>
           )}
           <button
@@ -365,7 +441,7 @@ function LayoutPrivado({ config, usuario, foto, contexto, faixa, premium = false
             aria-expanded={!recolhido}
             aria-label={recolhido ? 'Expandir menu lateral' : 'Recolher menu lateral'}
             title={recolhido ? 'Expandir menu' : 'Recolher menu'}
-            className="grid size-10 place-items-center rounded-lg text-tinta-2 transition-colors hover:bg-blush hover:text-vinho"
+            className="grid size-10 place-items-center rounded-xl text-tinta-2 transition-colors hover:bg-blush/70 hover:text-vinho"
           >
             {recolhido ? (
               <Borboleta tamanho={24} className="text-vinho" />
@@ -377,14 +453,14 @@ function LayoutPrivado({ config, usuario, foto, contexto, faixa, premium = false
             )}
           </button>
         </div>
-        <ConteudoMenu config={config} recolhido={recolhido} aoSair={handleSair} />
+        <ConteudoMenu config={config} recolhido={recolhido} aoSair={handleSair} usuario={usuario} foto={foto} premium={premium} />
       </aside>
 
       <div className={cn('transition-[padding] duration-300 ease-out', recolhido ? 'lg:pl-[76px]' : 'lg:pl-64')}>
-        <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b border-linha bg-branco/95 px-4 backdrop-blur-sm sm:px-6 lg:px-10">
+        <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b border-rosa/10 bg-white/70 px-4 backdrop-blur-xl sm:px-6 lg:px-10">
           <button
             type="button"
-            className="grid size-10 shrink-0 place-items-center rounded-lg text-tinta hover:bg-papel-2 lg:hidden"
+            className="grid size-10 shrink-0 place-items-center rounded-xl text-vinho-escuro transition-colors hover:bg-blush/70 lg:hidden"
             aria-label="Abrir menu"
             aria-expanded={gaveta}
             aria-controls={config.idGaveta}
@@ -408,7 +484,7 @@ function LayoutPrivado({ config, usuario, foto, contexto, faixa, premium = false
               >
                 <Icone nome="mensagem" tamanho={20} />
                 {mensagensNaoLidas > 0 && (
-                  <span aria-hidden="true" className="absolute top-1 right-1 grid h-4 min-w-4 place-items-center rounded-full bg-vinho px-1 text-[10px] leading-none font-bold text-white">
+                  <span aria-hidden="true" className="absolute top-0.5 right-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-[linear-gradient(120deg,var(--color-rosa),var(--color-vinho))] px-1 text-[10px] leading-none font-bold text-white ring-2 ring-white motion-safe:animate-[surgir_0.4s_var(--ease-bloom)_both]">
                     {mensagensNaoLidas > 9 ? '9+' : mensagensNaoLidas}
                   </span>
                 )}
@@ -423,7 +499,7 @@ function LayoutPrivado({ config, usuario, foto, contexto, faixa, premium = false
             >
               <Icone nome="sino" tamanho={20} />
               {naoLidas > 0 && (
-                <span aria-hidden="true" className="absolute top-1 right-1 grid h-4 min-w-4 place-items-center rounded-full bg-vinho px-1 text-[10px] leading-none font-bold text-white">
+                <span aria-hidden="true" className="absolute top-0.5 right-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-[linear-gradient(120deg,var(--color-rosa),var(--color-vinho))] px-1 text-[10px] leading-none font-bold text-white ring-2 ring-white motion-safe:animate-[surgir_0.4s_var(--ease-bloom)_both]">
                   {naoLidas > 9 ? '9+' : naoLidas}
                 </span>
               )}
@@ -450,7 +526,7 @@ function LayoutPrivado({ config, usuario, foto, contexto, faixa, premium = false
         <button
           type="button"
           tabIndex={-1}
-          className={cn('absolute inset-0 bg-tinta/40 transition-opacity duration-300', gaveta ? 'opacity-100' : 'opacity-0')}
+          className={cn('absolute inset-0 bg-vinho-escuro/30 backdrop-blur-[2px] transition-opacity duration-300', gaveta ? 'opacity-100' : 'opacity-0')}
           aria-label="Fechar menu"
           onClick={() => setGaveta(false)}
         />
@@ -459,23 +535,31 @@ function LayoutPrivado({ config, usuario, foto, contexto, faixa, premium = false
           aria-modal="true"
           aria-label="Menu"
           className={cn(
-            'absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-branco shadow-gaveta transition-transform duration-300 ease-out',
+            'absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col overflow-hidden bg-[linear-gradient(170deg,#ffffff,#fbf1f4)] shadow-gaveta transition-transform duration-300 ease-out',
             gaveta ? 'translate-x-0' : '-translate-x-full'
           )}
         >
-          <div className="flex h-16 shrink-0 items-center justify-between border-b border-linha pr-3 pl-6">
+          <div className="flex h-16 shrink-0 items-center justify-between border-b border-rosa/10 pr-3 pl-6">
             <Logo tamanho={22} />
             <button
               ref={botaoFecharGaveta}
               type="button"
-              className="grid size-10 place-items-center rounded-lg hover:bg-papel-2"
+              className="grid size-10 place-items-center rounded-xl text-tinta-2 transition-colors hover:bg-blush/70 hover:text-vinho"
               aria-label="Fechar menu"
               onClick={() => setGaveta(false)}
             >
               <Icone nome="fechar" tamanho={20} />
             </button>
           </div>
-          <ConteudoMenu config={config} recolhido={false} aoNavegar={() => setGaveta(false)} aoSair={handleSair} />
+          <ConteudoMenu
+            config={config}
+            recolhido={false}
+            aoNavegar={() => setGaveta(false)}
+            aoSair={handleSair}
+            usuario={usuario}
+            foto={foto}
+            premium={premium}
+          />
         </div>
       </div>
     </div>

@@ -3,7 +3,6 @@ import { Link, useLocation } from 'react-router-dom'
 
 import Icone from './Icone'
 import Logo, { Borboleta } from './Logo'
-import CarrosselVagas from './conta/CarrosselVagas'
 import TextoDesfocado from './movimento/TextoDesfocado'
 import { cn } from '../lib/cn'
 
@@ -61,10 +60,9 @@ function SeletorPublico({ troca }) {
 
 /**
  * Moldura das telas de acesso (login, cadastro, recuperação de senha…).
- * Esquerda: marca BLOOM (como na página inicial) + formulário. Direita: vagas em destaque sobre a borboleta.
- * ocultarTitulo: o h1 fica só para leitores de tela (no login, a marca já faz o papel de título visual).
+ * Formulário centralizado sobre a borboleta da Bloom.
  */
-function TelaAcesso({ titulo, subtitulo, etiqueta, aoEnviar, children, rodape, semFormulario = false, ocultarTitulo = false }) {
+function TelaAcesso({ titulo, subtitulo, etiqueta, aoEnviar, children, rodape, semFormulario = false }) {
   const { pathname } = useLocation()
   const troca = TROCAS[pathname]
 
@@ -119,19 +117,11 @@ function TelaAcesso({ titulo, subtitulo, etiqueta, aoEnviar, children, rodape, s
         </Link>
       </header>
 
-      <div className="mx-auto grid max-w-[92rem] gap-10 px-6 pb-16 sm:px-12 lg:grid-cols-[minmax(0,25rem)_minmax(0,1fr)] lg:gap-20 xl:gap-32">
-        <main className="mx-auto w-full max-w-[25rem] lg:mx-0 lg:pt-2">
-          <div className="text-center">
-            <p className="text-[11px] font-semibold tracking-[0.3em] text-vinho-escuro/80 uppercase">A rede das mulheres da tecnologia</p>
-            <p aria-hidden="true" className="mt-3 font-display text-[3.6rem] leading-none font-medium tracking-[0.06em] text-vinho-escuro sm:text-[4.4rem]">
-              BLOOM
-            </p>
-            <p className="mx-auto mt-4 max-w-[18rem] text-[17px] leading-snug text-tinta-2">Vagas, comunidade e candidaturas acompanhadas, num só lugar.</p>
-          </div>
-
+      <div className="px-6 pb-16 sm:px-12">
+        <main className="mx-auto w-full max-w-[25rem] lg:pt-2">
           {troca && <SeletorPublico troca={troca} />}
 
-          <div className={cn('mt-8', ocultarTitulo && 'sr-only')}>
+          <div className="mt-8">
             {etiqueta && <p className="mb-2 text-xs font-semibold tracking-[0.24em] text-rosa uppercase">{etiqueta}</p>}
             <h1 className="font-display text-[1.75rem] leading-tight text-tinta">
               <TextoDesfocado key={titulo} texto={titulo} />
@@ -155,13 +145,6 @@ function TelaAcesso({ titulo, subtitulo, etiqueta, aoEnviar, children, rodape, s
             </Link>
           </p>
         </main>
-
-        {/* Computador: vagas em destaque passando sobre a borboleta */}
-        <aside className="hidden lg:block">
-          <div className="sticky top-24 flex min-h-[calc(100vh-8rem)] items-center">
-            <CarrosselVagas />
-          </div>
-        </aside>
       </div>
     </div>
   )

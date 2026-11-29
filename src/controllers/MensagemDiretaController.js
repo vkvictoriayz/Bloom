@@ -6,8 +6,8 @@ import { Notificacao } from "../models/Interacao.js";
 import { Bloqueio, ConversaDireta, MensagemDireta } from "../models/RedeSocial.js";
 import { sequelize } from "../config/database.js";
 import * as Chat from "../services/chat.js";
+import * as Direct from "../services/direct.js";
 import { notificar } from "../services/notificacoes.js";
-import { perfisOcultos } from "../services/privacidade.js";
 
 const erro = (res, status, mensagem, campo) => res.status(status).json({ erro: mensagem, campo });
 const idParam = (v) => (/^\d+$/.test(String(v)) ? Number(v) : null);
@@ -79,27 +79,11 @@ export const listar = comTratamento(async (req, res) => {
   return res.json({ conversas: lista, naoLidas: lista.reduce((t, c) => t + c.naoLidas, 0) });
 });
 
+// Mesma regra do Direct: conversa nova com quem não segue você vira solicitação.
 export const abrir = comTratamento(async (req, res) => {
-  const meuId = eu(req);
-  const outraId = idParam(req.body?.usuariaId);
-  if (!outraId || !(await Usuaria.findByPk(outraId))) return erro(res, 404, "Integrante não encontrada.");
-  if (outraId === meuId) return erro(res, 400, "Você não pode conversar com você mesma.");
-
-  const [usuariaA, usuariaB] = [Math.min(meuId, outraId), Math.max(meuId, outraId)];
-  const existente = await ConversaDireta.findOne({ where: { usuariaA, usuariaB } });
-  if (existente) return res.json({ conversa: { id: existente.id } });
-  if ((await perfisOcultos()).has(outraId)) return erro(res, 404, "Integrante não encontrada.");
-  const bloqueio = await Chat.bloqueioEntre(meuId, outraId);
-  if (bloqueio.euBloqueei) return erro(res, 403, "Você bloqueou esta integrante. Desbloqueie para conversar.");
-  if (bloqueio.meBloqueou) return erro(res, 403, "Não é possível conversar com esta integrante.");
-  try {
-    const criada = await ConversaDireta.create({ usuariaA, usuariaB });
-    return res.status(201).json({ conversa: { id: criada.id } });
-  } catch (e) {
-    if (e.name !== "SequelizeUniqueConstraintError") throw e;
-    const c = await ConversaDireta.findOne({ where: { usuariaA, usuariaB } });
-    return res.json({ conversa: { id: c.id } });
-  }
+  const r = await Direct.abrirComCandidata({ tipo: "usuaria", id: eu(req) }, idParam(req.body?.usuariaId));
+  if (r.falha) return erro(res, r.status, ...r.falha);
+  return res.status(r.criada ? 201 : 200).json(r);
 });
 
 async function minhaConversa(req) {

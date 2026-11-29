@@ -19,6 +19,7 @@ import { formatarPublicacao } from "../../data/vagas";
 import Esqueleto from "../../components/ui/Esqueleto";
 import { candidaturaDaVaga, situacao } from "../../services/candidaturas";
 import { useCandidaturas, useVaga, useVagas } from "../../hooks/useVagasReais";
+import BotaoVoltar from '../../components/ui/BotaoVoltar'
 
 function Secao({ titulo, children }) {
   return (
@@ -96,12 +97,7 @@ function DetalhesVaga() {
 
   return (
     <div className="flex flex-col gap-8">
-      <Link
-        to="/candidata/vagas"
-        className="inline-flex w-fit items-center gap-1 text-sm font-semibold text-suave hover:text-tinta"
-      >
-        <Icone nome="voltar" tamanho={16} /> Vagas
-      </Link>
+      <BotaoVoltar para="/candidata/vagas" rotulo="Vagas" />
 
       <header className="overflow-hidden rounded-2xl border border-linha bg-branco">
         <Capa imagem={empresa.capa} className="h-24 rounded-none sm:h-32" />

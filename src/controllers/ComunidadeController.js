@@ -9,17 +9,15 @@ import { Projeto } from "../models/Candidata.js";
 import { notificar } from "../services/notificacoes.js";
 import { perfisOcultos } from "../services/privacidade.js";
 import { contasSuspensas } from "../services/suspensao.js";
-import { lerImagem, novaChave } from "../utils/imagem.js";
+import * as Social from "../services/social.js";
 
 export const TIPOS = ["dica", "experiencia", "projeto", "conquista", "oportunidade", "duvida"];
 const POR_PAGINA = 20;
-const LIMITE_IMAGEM = 2 * 1024 * 1024;
 
 const texto = (v) => (typeof v === "string" ? v.trim() : "");
 const erro = (res, status, mensagem, campo) => res.status(status).json({ erro: mensagem, campo });
 const idParam = (v) => (/^\d+$/.test(String(v)) ? Number(v) : null);
 const listaInteresses = (s) => (s ? s.split(",").map((i) => i.trim()).filter(Boolean) : []);
-const medida = (v) => (Number.isInteger(v) && v > 0 && v <= 10000 ? v : null);
 
 function eu(req) {
   return req.auth.sub;
@@ -47,61 +45,22 @@ export async function perfisPor(ids) {
 export function lerPublicacao(body = {}, { exigirConteudo = true } = {}) {
   const conteudo = texto(body.texto);
   const tipo = texto(body.tipo) || "dica";
-  let imagem;
-  if (body.imagem === null) imagem = null;
-  else if (body.imagem !== undefined) {
-    const lida = lerImagem(body.imagem, LIMITE_IMAGEM);
-    if (lida.erro) return { falha: [lida.erro, "imagem"] };
-    imagem = { ...lida, largura: medida(body.largura), altura: medida(body.altura) };
-  }
+  const lidas = Social.lerImagens(body);
+  if (lidas.falha) return { falha: lidas.falha };
   if (conteudo.length > 1000) return { falha: ["A publicação pode ter até 1000 caracteres.", "texto"] };
   if (!TIPOS.includes(tipo)) return { falha: ["Escolha um tipo de publicação válido.", "tipo"] };
-  if (exigirConteudo && !conteudo && !imagem) return { falha: ["Escreva algo ou adicione uma imagem para publicar.", "texto"] };
-  return { conteudo, tipo, imagem };
+  if (exigirConteudo && !conteudo && !lidas.imagens?.length) return { falha: ["Escreva algo ou adicione uma imagem para publicar.", "texto"] };
+  // `imagem` mantém o nome antigo usado pelas comunidades (GrupoController).
+  return { conteudo, tipo, imagens: lidas.imagens, imagem: lidas.imagens };
 }
 
-export async function gravarImagem(publicacaoId, imagem, transaction) {
-  if (imagem === undefined) return;
-  await PublicacaoImagem.destroy({ where: { publicacaoId }, transaction });
-  if (imagem) {
-    await PublicacaoImagem.create(
-      { publicacaoId, chave: novaChave(), mime: imagem.mime, dados: imagem.dados, largura: imagem.largura, altura: imagem.altura },
-      { transaction }
-    );
-  }
+export async function gravarImagem(publicacaoId, imagens, transaction) {
+  await Social.gravarImagens("integrante", publicacaoId, imagens === null ? [] : imagens, transaction);
 }
 
+// Formato unificado da rede social (mantém `autora` para as telas antigas).
 export async function montarPublicacoes(lista, meuId) {
-  if (!lista.length) return [];
-  const ids = lista.map((p) => p.id);
-  const autorasIds = [...new Set(lista.map((p) => p.usuariaId))];
-  const [autoras, curtidas, comentarios, imagens, sigo] = await Promise.all([
-    perfisPor(autorasIds),
-    Curtida.findAll({ where: { publicacaoId: { [Op.in]: ids } } }),
-    Comentario.findAll({ attributes: ["publicacaoId", "usuariaId"], where: { publicacaoId: { [Op.in]: ids } } }),
-    PublicacaoImagem.findAll({ attributes: ["publicacaoId", "chave", "largura", "altura"], where: { publicacaoId: { [Op.in]: ids } } }),
-    meuId > 0 ? Conexao.findAll({ attributes: ["seguidaId"], where: { seguidoraId: meuId, seguidaId: { [Op.in]: autorasIds } } }) : [],
-  ]);
-  const imagemDa = new Map(imagens.map((i) => [i.publicacaoId, { url: `/imagens/${i.chave}`, largura: i.largura, altura: i.altura }]));
-  const suspensas = await contasSuspensas("usuaria");
-  const seguidas = new Set(sigo.map((c) => c.seguidaId));
-  return lista.map((p) => {
-    const dela = curtidas.filter((c) => c.publicacaoId === p.id);
-    const autora = autoras.get(p.usuariaId) ?? { id: p.usuariaId, nome: "Integrante", area: "", interesses: [] };
-    return {
-      id: p.id,
-      tipo: p.tipo,
-      texto: p.texto,
-      imagem: imagemDa.get(p.id) ?? null,
-      criadaEm: p.criadaEm,
-      editadaEm: p.editadaEm ?? null,
-      autora: { ...autora, seguindo: seguidas.has(p.usuariaId) },
-      minha: p.usuariaId === meuId,
-      curtidas: dela.length,
-      curtiu: dela.some((c) => c.usuariaId === meuId),
-      comentarios: comentarios.filter((c) => c.publicacaoId === p.id && (!suspensas.has(c.usuariaId) || c.usuariaId === meuId)).length,
-    };
-  });
+  return Social.montarPublicacoes({ integrantes: lista }, { tipo: "usuaria", id: meuId > 0 ? meuId : 0 });
 }
 
 const comTratamento = (fn) => async (req, res) => {
@@ -200,7 +159,7 @@ export const publicar = comTratamento(async (req, res) => {
 
   const criada = await sequelize.transaction(async (transaction) => {
     const p = await Publicacao.create({ usuariaId: eu(req), tipo: lida.tipo, texto: lida.conteudo }, { transaction });
-    await gravarImagem(p.id, lida.imagem ?? undefined, transaction);
+    await gravarImagem(p.id, lida.imagens, transaction);
     return p;
   });
   const [publicacao] = await montarPublicacoes([criada], eu(req));
@@ -215,12 +174,12 @@ export const editar = comTratamento(async (req, res) => {
 
   const lida = lerPublicacao(req.body, { exigirConteudo: false });
   if (lida.falha) return erro(res, 400, ...lida.falha);
-  const ficaComImagem = lida.imagem === undefined ? Boolean(await PublicacaoImagem.count({ where: { publicacaoId: id } })) : Boolean(lida.imagem);
+  const ficaComImagem = (await Social.totalImagensDepois("integrante", id, lida.imagens)) > 0;
   if (!lida.conteudo && !ficaComImagem) return erro(res, 400, "A publicação precisa de um texto ou de uma imagem.", "texto");
 
   await sequelize.transaction(async (transaction) => {
     await publicacao.update({ texto: lida.conteudo, tipo: lida.tipo, editadaEm: new Date() }, { transaction });
-    await gravarImagem(id, lida.imagem, transaction);
+    await gravarImagem(id, lida.imagens, transaction);
   });
   const [atualizada] = await montarPublicacoes([await Publicacao.findByPk(id)], eu(req));
   return res.json({ publicacao: atualizada });
@@ -236,6 +195,7 @@ export const excluir = comTratamento(async (req, res) => {
     await PublicacaoImagem.destroy({ where: { publicacaoId: id }, transaction });
     await Comentario.destroy({ where: { publicacaoId: id }, transaction });
     await Curtida.destroy({ where: { publicacaoId: id }, transaction });
+    await Social.limparInteracoes([`u${id}`], transaction);
     await sequelize.query("DELETE FROM COMUNIDADE_PUBLICACAO WHERE id_publicacao = ?", { replacements: [id], transaction });
     await Publicacao.destroy({ where: { id }, transaction });
   });

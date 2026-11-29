@@ -26,7 +26,7 @@ const comTratamento = (fn) => async (req, res) => {
   }
 };
 
-async function empresasDas(vagas) {
+export async function empresasDas(vagas) {
   const perfis = await PerfilEmpresa.findAll({ where: { id: { [Op.in]: [...new Set(vagas.map((v) => v.perfilEmpresaId))] } } });
   const contas = await Empresa.findAll({ where: { id: { [Op.in]: perfis.map((p) => p.empresaId) } } });
   const nome = new Map(contas.map((c) => [c.id, c.nome]));

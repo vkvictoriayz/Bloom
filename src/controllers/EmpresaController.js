@@ -20,6 +20,8 @@ import {
   Vaga,
 } from "../models/Empresarial.js";
 import { TIPOS } from "./ComunidadeController.js";
+import { sequelize } from "../config/database.js";
+import * as Social from "../services/social.js";
 import { CandidaturaCurriculo, enviarArquivo, resumoArquivo } from "../models/Curriculo.js";
 
 const texto = (v) => (typeof v === "string" ? v.trim() : "");
@@ -497,37 +499,38 @@ export const mudarStatusCandidatura = comTratamento(async (req, res) => {
   return res.json({ candidatura: { id: cand.id, data: cand.data, status: cand.status } });
 });
 
-const publicacaoJson = (p, nomeEmpresa, minha) => ({
-  id: p.id,
-  tipo: p.tipo,
-  texto: p.texto,
-  criadaEm: p.criadaEm,
-  editadaEm: p.editadaEm ?? null,
-  empresa: { id: p.empresaId, nome: nomeEmpresa },
-  minha,
-});
+const euEmpresa = (req) => ({ tipo: "empresa", id: eu(req) });
 
-function lerPublicacao(body) {
+function lerPublicacao(body = {}, { exigirConteudo = true } = {}) {
   const conteudo = texto(body.texto);
   const tipo = texto(body.tipo) || "oportunidade";
-  if (!conteudo) return [null, ["Escreva algo para publicar.", "texto"]];
+  const lidas = Social.lerImagens(body);
+  if (lidas.falha) return [null, lidas.falha];
   if (conteudo.length > 1000) return [null, ["A publicação pode ter até 1000 caracteres.", "texto"]];
   if (!TIPOS.includes(tipo)) return [null, ["Escolha um tipo de publicação válido.", "tipo"]];
-  return [{ texto: conteudo, tipo }];
+  if (exigirConteudo && !conteudo && !lidas.imagens?.length) return [null, ["Escreva algo ou adicione uma imagem para publicar.", "texto"]];
+  return [{ texto: conteudo, tipo, imagens: lidas.imagens }];
+}
+
+async function publicacaoMontada(p, req) {
+  const [item] = await Social.montarPublicacoes({ daEmpresas: [p] }, euEmpresa(req));
+  return item;
 }
 
 export const listarPublicacoes = comTratamento(async (req, res) => {
-  const empresa = await Empresa.findByPk(eu(req));
   const lista = await PublicacaoEmpresa.findAll({ where: { empresaId: eu(req) }, order: [["criadaEm", "DESC"], ["id", "DESC"]] });
-  return res.json({ publicacoes: lista.map((p) => publicacaoJson(p, empresa?.nome ?? "", true)) });
+  return res.json({ publicacoes: await Social.montarPublicacoes({ daEmpresas: lista }, euEmpresa(req)) });
 });
 
 export const criarPublicacao = comTratamento(async (req, res) => {
   const [dados, falha] = lerPublicacao(req.body);
   if (!dados) return erro(res, 400, ...falha);
-  const empresa = await Empresa.findByPk(eu(req));
-  const p = await PublicacaoEmpresa.create({ ...dados, empresaId: eu(req) });
-  return res.status(201).json({ publicacao: publicacaoJson(p, empresa?.nome ?? "", true) });
+  const p = await sequelize.transaction(async (transaction) => {
+    const criada = await PublicacaoEmpresa.create({ texto: dados.texto, tipo: dados.tipo, empresaId: eu(req) }, { transaction });
+    await Social.gravarImagens("empresa", criada.id, dados.imagens, transaction);
+    return criada;
+  });
+  return res.status(201).json({ publicacao: await publicacaoMontada(p, req) });
 });
 
 async function minhaPublicacao(req) {
@@ -539,17 +542,25 @@ async function minhaPublicacao(req) {
 export const editarPublicacao = comTratamento(async (req, res) => {
   const p = await minhaPublicacao(req);
   if (!p) return erro(res, 404, "Publicação não encontrada.");
-  const [dados, falha] = lerPublicacao(req.body);
+  const [dados, falha] = lerPublicacao(req.body, { exigirConteudo: false });
   if (!dados) return erro(res, 400, ...falha);
-  await p.update({ ...dados, editadaEm: new Date() });
-  const empresa = await Empresa.findByPk(eu(req));
-  return res.json({ publicacao: publicacaoJson(p, empresa?.nome ?? "", true) });
+  if (!dados.texto && !(await Social.totalImagensDepois("empresa", p.id, dados.imagens))) {
+    return erro(res, 400, "A publicação precisa de um texto ou de uma imagem.", "texto");
+  }
+  await sequelize.transaction(async (transaction) => {
+    await p.update({ texto: dados.texto, tipo: dados.tipo, editadaEm: new Date() }, { transaction });
+    await Social.gravarImagens("empresa", p.id, dados.imagens, transaction);
+  });
+  return res.json({ publicacao: await publicacaoMontada(p, req) });
 });
 
 export const excluirPublicacao = comTratamento(async (req, res) => {
   const p = await minhaPublicacao(req);
   if (!p) return erro(res, 404, "Publicação não encontrada.");
-  await p.destroy();
+  await sequelize.transaction(async (transaction) => {
+    await Social.limparInteracoes([`e${p.id}`], transaction);
+    await p.destroy({ transaction });
+  });
   return res.json({ ok: true });
 });
 

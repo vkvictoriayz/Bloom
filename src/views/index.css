@@ -301,6 +301,95 @@
   background-color: var(--color-branco);
 }
 
+/* ============================================================
+   Identidade Bloom nas áreas internas (candidata e empresa)
+   Mesma linguagem da página inicial e das telas de acesso:
+   fundo papel com brilho rosado, borboleta marca d'água,
+   vidro claro com bordas rosadas finas e botões rosa.
+   ============================================================ */
+
+/* Fundo com o mesmo degradê das telas de acesso */
+@utility fundo-bloom {
+  background-color: var(--color-papel);
+  background-image:
+    radial-gradient(ellipse 55% 45% at 85% 0%, rgba(244, 228, 233, 0.95), transparent 70%),
+    radial-gradient(ellipse 45% 40% at 0% 100%, rgba(241, 220, 227, 0.7), transparent 70%),
+    linear-gradient(120deg, #fbf5f7 0%, #f8ecef 45%, #f6e6eb 100%);
+  background-attachment: fixed;
+}
+
+/* Vidro claro, igual aos blocos da página inicial */
+@utility vidro {
+  border: 1px solid rgba(156, 74, 99, 0.12);
+  background-color: rgba(255, 255, 255, 0.7);
+  box-shadow: 0 10px 30px -22px rgba(94, 26, 50, 0.35);
+  backdrop-filter: blur(12px);
+}
+
+/* Sobretítulo em caixa alta, espaçado e rosa */
+@utility sobretitulo {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: var(--color-rosa);
+}
+
+@layer base {
+  /* Dentro da área logada, as linhas e superfícies neutras ganham o tom rosado da marca.
+     Assim todos os cartões, divisórias e campos das páginas internas acompanham a identidade. */
+  .area-bloom {
+    --color-linha: #ecdbe1;
+    --color-linha-forte: #c9aab4;
+    --color-papel-2: #f7edf0;
+  }
+
+  /* Cartões brancos das páginas internas: sombra rosada suave, como o vidro da página inicial */
+  .area-bloom :where(.bg-branco.border:is(.rounded-xl, .rounded-2xl, .rounded-3xl):not(input, select, textarea, button, a)),
+  .area-bloom :where(.cartao) {
+    box-shadow: 0 1px 2px rgba(94, 26, 50, 0.04), 0 14px 32px -24px rgba(94, 26, 50, 0.32);
+  }
+
+  /* Abas em pílula das páginas internas: a selecionada recebe o mesmo degradê do menu lateral */
+  .area-bloom [role="tab"][aria-selected="true"]:is(.bg-vinho) {
+    background-image: linear-gradient(120deg, var(--color-rosa), var(--color-vinho));
+    box-shadow: 0 8px 18px -12px rgba(94, 26, 50, 0.75);
+  }
+  .area-bloom [role="tablist"]:is(.rounded-full) {
+    border-color: rgba(156, 74, 99, 0.14);
+    background-color: rgba(255, 255, 255, 0.7);
+    backdrop-filter: blur(10px);
+  }
+}
+
+@keyframes curtir-grande {
+  0% { opacity: 0; transform: scale(0.3); }
+  18% { opacity: 1; transform: scale(1.15); }
+  32% { transform: scale(0.95); }
+  45% { transform: scale(1); }
+  80% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.1) translateY(-12px); }
+}
+
+@keyframes menu-surgir {
+  from { opacity: 0; transform: translateY(-6px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+
+@layer components {
+  .animar-menu {
+    transform-origin: top right;
+    animation: menu-surgir 0.22s var(--ease-bloom) both;
+  }
+
+  /* Item ativo do menu lateral: degradê rosa → vinho, com brilho */
+  .item-ativo-bloom {
+    background-image: linear-gradient(120deg, var(--color-rosa), var(--color-vinho));
+    color: #fff;
+    box-shadow: 0 10px 22px -12px rgba(94, 26, 50, 0.7);
+  }
+}
+
 @layer components {
   .link-linha {
     position: relative;

@@ -9,6 +9,7 @@ import { prepararCandidata } from "./models/Candidata.js";
 import { prepararInteracao } from "./models/Interacao.js";
 import { prepararGrupos } from "./models/Grupos.js";
 import { aplicarMigracoes } from "./database/migracoes.js";
+import { liberarVariasImagens } from "./models/Social.js";
 import { padronizarNomesTabelas } from "./database/nomesTabelas.js";
 import { registrarFotoDoDia } from "./controllers/AdminController.js";
 
@@ -51,6 +52,7 @@ try {
   await prepararInteracao();
   await prepararGrupos();
   await aplicarMigracoes();
+  await liberarVariasImagens();
 } catch (e) {
   console.error("Não foi possível conectar ao MySQL. Confira o .env e se o banco BLOOM existe.");
   console.error(e.message);

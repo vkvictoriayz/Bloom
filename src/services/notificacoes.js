@@ -11,6 +11,7 @@ const CATEGORIA = {
   comentario: "comunidade",
   conexao: "comunidade",
   comunidade: "comunidade",
+  projeto: "comunidade",
   plataforma: "plataforma",
 };
 

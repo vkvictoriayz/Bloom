@@ -1,101 +1,94 @@
-import { Link } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 
 import Icone from '../../components/Icone'
-import { IlustracaoCodigo } from '../../components/ilustracoes/Ilustracoes'
-import TituloPagina from '../../components/candidata/TituloPagina'
-import { enderecoSeguro, periodo } from '../../components/candidata/utilPerfil'
+import { Borboleta } from '../../components/Logo'
+import ExplorarProjetos from '../../components/projetos/ExplorarProjetos'
+import PainelColaboracao from '../../components/projetos/PainelColaboracao'
+import Portfolio from '../../components/projetos/Portfolio'
 import Botao from '../../components/ui/Botao'
-import { Vazio, VazioAcoes, VazioDescricao, VazioTitulo } from '../../components/ui/Vazio'
-import { useDadosLocais } from '../../hooks/useDadosLocais'
-import { useSessao } from '../../hooks/useSessao'
-import { EVENTO_PERFIL } from '../../services/perfil'
-import { lerProjetos } from '../../services/projetos'
+import { lerPainelColaboracao } from '../../services/projetosApi'
+import { cn } from '../../lib/cn'
 
-function Projetos() {
-  const sessao = useSessao()
-  const projetos = useDadosLocais(() => lerProjetos(sessao?.usuario), [EVENTO_PERFIL])
+const ABAS_CANDIDATA = [
+  { id: 'explorar', rotulo: 'Explorar', icone: 'busca' },
+  { id: 'portfolio', rotulo: 'Meu portfólio', icone: 'pasta' },
+  { id: 'colaboracoes', rotulo: 'Colaborações', icone: 'grupo' },
+  { id: 'salvos', rotulo: 'Salvos', icone: 'salvar' },
+]
+const ABAS_EMPRESA = [
+  { id: 'explorar', rotulo: 'Explorar', icone: 'busca' },
+  { id: 'salvos', rotulo: 'Salvos', icone: 'salvar' },
+]
+
+/** Área central de Projetos: explorar o portfólio da comunidade, o seu portfólio e as colaborações. */
+export function CentralProjetos({ visao = 'candidata' }) {
+  const [parametros, setParametros] = useSearchParams()
+  const abas = visao === 'empresa' ? ABAS_EMPRESA : ABAS_CANDIDATA
+  const aba = abas.some((a) => a.id === parametros.get('aba')) ? parametros.get('aba') : 'explorar'
+  const [pendentes, setPendentes] = useState(0)
+
+  useEffect(() => {
+    document.title = 'Projetos · BLOOM'
+  }, [])
+
+  useEffect(() => {
+    if (visao !== 'candidata') return
+    lerPainelColaboracao()
+      .then((r) => setPendentes(r.convites.length + r.recebidos.length))
+      .catch(() => {})
+  }, [visao, aba])
 
   return (
-    <>
-      <TituloPagina
-        titulo="Meus projetos"
-        descricao="Seu portfólio: projetos pessoais, acadêmicos e profissionais."
-        acoes={
-          projetos.length > 0 && (
+    <div className="flex flex-col gap-6">
+      <header className="vidro relative overflow-hidden rounded-[2rem] px-5 py-7 sm:px-8 sm:py-9">
+        <Borboleta tamanho={260} className="pointer-events-none absolute -top-10 -right-16 rotate-[-12deg] text-rosa/[0.08] motion-safe:animate-[flutuar_10s_ease-in-out_infinite]" />
+        <div className="relative flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="sobretitulo">Portfólio da comunidade</p>
+            <h1 className="mt-2 font-display text-4xl text-vinho-escuro sm:text-5xl">Projetos</h1>
+            <p className="mt-2 max-w-xl text-tinta-2">
+              {visao === 'empresa'
+                ? 'Conheça o que as integrantes da Bloom constroem: código, dados, design e muito mais.'
+                : 'Mostre o que você constrói, descubra projetos de outras integrantes e colabore com elas.'}
+            </p>
+          </div>
+          {visao === 'candidata' && (
             <Botao as={Link} to="/candidata/projetos/criar">
               <Icone nome="mais" tamanho={16} /> Novo projeto
             </Botao>
-          )
-        }
-      />
+          )}
+        </div>
+      </header>
 
-      {projetos.length === 0 ? (
-        <Vazio className="bg-branco">
-          <IlustracaoCodigo className="max-w-[240px]" />
-          <VazioTitulo>Comece seu portfólio</VazioTitulo>
-          <VazioDescricao>Mostre o que você construiu: um site, uma análise de dados, um app ou um trabalho da faculdade.</VazioDescricao>
-          <VazioAcoes>
-            <Botao as={Link} to="/candidata/projetos/criar">
-              <Icone nome="mais" tamanho={16} /> Adicionar projeto
-            </Botao>
-          </VazioAcoes>
-        </Vazio>
-      ) : (
-        <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-          {projetos.map((p) => {
-            const repo = enderecoSeguro(p.repositorio)
-            const demo = enderecoSeguro(p.demo)
-            return (
-              <li key={p.id} className="flex flex-col overflow-hidden rounded-xl border border-linha bg-branco">
-                <div className="aspect-[16/9] bg-papel-2">
-                  {p.imagem ? (
-                    <img src={p.imagem} alt={`Imagem do projeto ${p.nome}`} className="h-full w-full object-cover" />
-                  ) : (
-                    <div className="grid h-full place-items-center text-linha-forte" aria-hidden="true">
-                      <Icone nome="codigo" tamanho={40} />
-                    </div>
-                  )}
-                </div>
-                <div className="flex flex-1 flex-col p-5">
-                  <h2 className="font-display text-xl text-tinta">{p.nome}</h2>
-                  {(p.inicio || p.fim) && <p className="text-xs text-suave">{periodo(p.inicio, p.fim, 'em andamento')}</p>}
-                  {p.descricao && <p className="mt-2 line-clamp-3 text-sm text-tinta-2">{p.descricao}</p>}
-                  {p.tecnologias.length > 0 && (
-                    <ul className="mt-3 flex flex-wrap gap-1.5">
-                      {p.tecnologias.map((t) => (
-                        <li key={t} className="rounded-full bg-papel-2 px-2.5 py-0.5 text-xs font-semibold text-tinta-2">
-                          {t}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  <div className="mt-auto flex flex-wrap items-center gap-3 pt-5 text-sm font-semibold">
-                    {repo && (
-                      <a href={repo} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-vinho hover:underline">
-                        Repositório <Icone nome="externo" tamanho={13} />
-                      </a>
-                    )}
-                    {demo && (
-                      <a href={demo} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-vinho hover:underline">
-                        Demonstração <Icone nome="externo" tamanho={13} />
-                      </a>
-                    )}
-                    <Link to={`/candidata/projetos/${encodeURIComponent(p.id)}/editar`} className="ml-auto inline-flex items-center gap-1 text-tinta-2 hover:text-tinta">
-                      <Icone nome="editar" tamanho={15} /> Editar
-                    </Link>
-                  </div>
-                </div>
-              </li>
-            )
-          })}
-        </ul>
-      )}
-      <p className="mt-6 flex items-start gap-2 text-xs text-suave">
-        <Icone nome="info" tamanho={16} className="mt-px shrink-0" />
-        Os projetos ficam salvos na sua conta e aparecem para a empresa quando você se candidata a uma vaga dela.
-      </p>
-    </>
+      <nav aria-label="Seções de projetos" className="-mx-1 flex gap-1 overflow-x-auto border-b border-rosa/15 px-1 [scrollbar-width:none]">
+        {abas.map((a) => (
+          <button
+            key={a.id}
+            type="button"
+            aria-current={aba === a.id ? 'page' : undefined}
+            onClick={() => setParametros(a.id === 'explorar' ? {} : { aba: a.id }, { replace: true })}
+            className={cn('relative inline-flex h-12 shrink-0 items-center px-2 text-sm', aba === a.id ? 'font-semibold text-tinta' : 'text-tinta-2 hover:text-tinta')}
+          >
+            <span className="inline-flex items-center gap-2 rounded-lg px-2 py-1.5 transition-colors hover:bg-blush/60">
+              <Icone nome={a.icone} tamanho={16} className={aba === a.id ? 'text-rosa' : 'text-suave'} /> {a.rotulo}
+              {a.id === 'colaboracoes' && pendentes > 0 && <span className="rounded-full bg-rosa px-1.5 text-[11px] font-bold text-white">{pendentes}</span>}
+            </span>
+            <span aria-hidden="true" className={cn('absolute inset-x-2 -bottom-px h-[3px] rounded-full bg-[linear-gradient(90deg,var(--color-rosa),var(--color-vinho))] transition-opacity', aba === a.id ? 'opacity-100' : 'opacity-0')} />
+          </button>
+        ))}
+      </nav>
+
+      {aba === 'explorar' && <ExplorarProjetos visao={visao} />}
+      {aba === 'salvos' && <ExplorarProjetos visao={visao} salvos />}
+      {aba === 'portfolio' && <Portfolio usuariaId="eu" visao="candidata" />}
+      {aba === 'colaboracoes' && <PainelColaboracao />}
+    </div>
   )
+}
+
+function Projetos() {
+  return <CentralProjetos visao="candidata" />
 }
 
 export default Projetos

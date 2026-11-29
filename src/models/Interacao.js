@@ -49,6 +49,7 @@ export const Mensagem = sequelize.define(
     publicacaoRef: { type: DataTypes.STRING(20), field: "publicacao_ref" },
     enviadaEm: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW, field: "enviada_em" },
     lidaEm: { type: DataTypes.DATE, field: "lida_em" },
+    entregueEm: { type: DataTypes.DATE, field: "entregue_em" },
     apagadaEm: { type: DataTypes.DATE, field: "apagada_em" },
   },
   opcoes("MENSAGEM", { indexes: [{ fields: ["id_conversa", "enviada_em"] }] })

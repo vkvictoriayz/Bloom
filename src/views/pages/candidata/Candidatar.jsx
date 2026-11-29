@@ -17,6 +17,7 @@ import { lerPerfil } from '../../services/perfil'
 import { lerProjetos } from '../../services/projetos'
 import { lerCurriculo } from '../../services/recursos'
 import { cn } from '../../lib/cn'
+import BotaoVoltar from '../../components/ui/BotaoVoltar'
 
 const LIMITE_APRESENTACAO = 1000
 
@@ -165,9 +166,7 @@ function Candidatar() {
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6">
-      <Link to={`/vagas/${vaga.id}`} className="inline-flex w-fit items-center gap-1 text-sm font-semibold text-suave hover:text-tinta">
-        <Icone nome="voltar" tamanho={16} /> Voltar para a vaga
-      </Link>
+      <BotaoVoltar para={`/vagas/${vaga.id}`} rotulo="Voltar para a vaga" />
 
       <div>
         <h1 className="font-display text-3xl text-tinta sm:text-4xl">Candidatar-se</h1>

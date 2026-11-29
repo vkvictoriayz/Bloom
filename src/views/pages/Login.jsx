@@ -45,7 +45,6 @@ function Login() {
   return (
     <TelaAcesso
       titulo="Entre na sua conta"
-      ocultarTitulo
       aoEnviar={entrar}
       rodape={
         <>

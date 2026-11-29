@@ -124,6 +124,11 @@ export const Projeto = sequelize.define(
     demo: { type: DataTypes.STRING(255) },
     inicio: { type: DataTypes.STRING(7) },
     fim: { type: DataTypes.STRING(7) },
+    categoria: { type: DataTypes.STRING(40) },
+    objetivo: { type: DataTypes.STRING(500) },
+    documentacao: { type: DataTypes.TEXT },
+    links: { type: DataTypes.JSON },
+    atualizadoEm: { type: DataTypes.DATE, field: "atualizado_em" },
     criadoEm: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW, field: "criado_em" },
   },
   opcoes("PROJETO_CANDIDATA")

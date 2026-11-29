@@ -12,7 +12,7 @@ router.get("/:id", G.ver);
 router.put("/:id", soCandidata, corpo, G.atualizar);
 router.delete("/:id", soCandidata, G.excluir);
 router.post("/:id/participar", soCandidata, G.participar);
-router.post("/:id/publicacoes", soCandidata, express.json({ limit: "3mb" }), G.publicar);
+router.post("/:id/publicacoes", soCandidata, express.json({ limit: "12mb" }), G.publicar);
 router.delete("/:id/publicacoes/:publicacaoId", soCandidata, G.tirarPublicacao);
 router.put("/:id/capa", soCandidata, express.json({ limit: "1500kb" }), G.enviarCapa);
 router.delete("/:id/capa", soCandidata, G.removerCapa);

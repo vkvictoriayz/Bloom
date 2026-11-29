@@ -17,6 +17,9 @@ import notificacaoRoutes from "./routes/notificacaoRoutes.js";
 import premiumRoutes from "./routes/premiumRoutes.js";
 import pagamentoRoutes from "./routes/pagamentoRoutes.js";
 import empresaRoutes from "./routes/empresaRoutes.js";
+import socialRoutes from "./routes/socialRoutes.js";
+import directRoutes from "./routes/directRoutes.js";
+import projetoRoutes from "./routes/projetoRoutes.js";
 import vagaRoutes from "./routes/vagaRoutes.js";
 import candidaturaRoutes from "./routes/candidaturaRoutes.js";
 
@@ -30,6 +33,11 @@ app.use("/api/comunidades", grupoRoutes);
 app.use("/api/mensagens/candidatas", mensagemDiretaRoutes);
 app.use("/api/mensagens", mensagemRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api/social", socialRoutes);
+app.use("/api/direct", directRoutes);
+app.use("/api/projetos", projetoRoutes);
+// Publicações de empresa podem levar até 4 imagens; o corpo já chega lido no limite geral abaixo.
+app.use(/^\/api\/empresa\/publicacoes(\/\d+)?$/, express.json({ limit: "12mb" }));
 app.use(express.json({ limit: "20kb" }));
 
 app.get("/api/saude", (req, res) => res.json({ ok: true }));

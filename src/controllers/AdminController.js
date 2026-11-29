@@ -3,6 +3,7 @@ import { fn, col, Op, QueryTypes } from "sequelize";
 import { sequelize } from "../config/database.js";
 import { Admin, Comunicado, DashboardAdmin, LogAdmin, NIVEIS_ADMIN, registrarAcao } from "../models/Admin.js";
 import { Comentario, Curtida, Publicacao } from "../models/Comunidade.js";
+import { limparInteracoes } from "../services/social.js";
 import { Candidatura, PerfilEmpresa, PublicacaoEmpresa, Vaga } from "../models/Empresarial.js";
 import { Comunidade, ComunidadeCapa, ComunidadeMembro, ComunidadePublicacao } from "../models/Grupos.js";
 import { Empresa, Usuaria } from "../models/index.js";
@@ -676,6 +677,7 @@ export const removerPublicacao = comTratamento(async (req, res) => {
     await Comentario.destroy({ where: { publicacaoId: id }, transaction });
     await Curtida.destroy({ where: { publicacaoId: id }, transaction });
     await ComunidadePublicacao.destroy({ where: { publicacaoId: id }, transaction });
+    await limparInteracoes([`u${id}`], transaction);
     await pub.destroy({ transaction });
   });
   await registrarAcao(req.admin.id, "Removeu publicação", "PUBLICACAO", id, `"${pub.texto.slice(0, 120)}": ${motivo}`);
@@ -690,7 +692,10 @@ export const removerPublicacaoEmpresa = comTratamento(async (req, res) => {
   if (!pub) return erro(res, 404, "Publicação não encontrada.");
   const motivo = lerMotivo(req, res);
   if (!motivo) return undefined;
-  await pub.destroy();
+  await sequelize.transaction(async (transaction) => {
+    await limparInteracoes([`e${id}`], transaction);
+    await pub.destroy({ transaction });
+  });
   await registrarAcao(req.admin.id, "Removeu publicação de empresa", "PUBLICACAO_EMPRESA", id, `"${pub.texto.slice(0, 120)}": ${motivo}`);
   await encerrarDenuncias("publicacao_empresa", id, req.admin.id, `Publicação removida: ${motivo}`);
   await notificar({ tipoConta: "empresa", contaId: pub.empresaId, tipo: "plataforma", texto: `Uma publicação da empresa foi removida pela equipe da Bloom. Motivo: ${motivo}`.slice(0, 300) });
