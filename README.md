@@ -96,6 +96,9 @@ já preenchidos e o e-mail já confirmado; nas próximas, entra direto. Se já e
 o mesmo e-mail, o login social é ligado a ela. Contas criadas assim não têm senha: dá para
 criar uma em Configurações › Senha, e a exclusão da conta pede só a palavra EXCLUIR.
 
+Para conferir tudo de uma vez: `npm run oauth:testar` (diz se o ID, a chave secreta e o
+endereço de retorno estão certos).
+
 Ao iniciar, a API mostra no terminal o endereço de retorno exato de cada provedor ativo —
 ele precisa ser **idêntico** ao cadastrado no Google/GitHub (erro `redirect_uri_mismatch`).
 

@@ -17,6 +17,7 @@
     "build": "vite build",
     "lint": "oxlint",
     "preview": "vite preview",
+    "oauth:testar": "node --env-file=.env scripts/testar-oauth.mjs",
     "email:testar": "node --env-file=.env scripts/testar-email.mjs",
     "demo:criar": "node --env-file=.env scripts/demo.mjs criar",
     "demo:remover": "node --env-file=.env scripts/demo.mjs remover",
