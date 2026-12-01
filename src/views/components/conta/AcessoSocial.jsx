@@ -39,7 +39,7 @@ const buscarProvedores = () =>
     return { google: true, github: true }
   }))
 
-// Botões "Continuar com Google/GitHub". O navegador vai até a API, que redireciona para o provedor.
+// Botões "Continuar com Google/GitHub" (empresas: só Google). O navegador vai até a API, que redireciona para o provedor.
 // acao: "entrar" (login) ou "cadastrar" (cadastro), só muda o texto dos botões.
 function AcessoSocial({ tipo = 'usuaria', acao = 'entrar', textoDivisor = 'ou' }) {
   const verbo = acao === 'cadastrar' ? 'Criar conta com o' : 'Entrar com o'
@@ -56,15 +56,18 @@ function AcessoSocial({ tipo = 'usuaria', acao = 'entrar', textoDivisor = 'ou' }
     }
   }, [])
   const link = (provedor) => `/api/auth/oauth/${provedor}/iniciar?tipo=${tipo}`
+  // Empresas não entram nem se cadastram com o GitHub: só Google ou e-mail e senha.
+  const mostrarGoogle = ativos?.google !== false
+  const mostrarGithub = tipo !== 'empresa' && ativos?.github !== false
 
-  // Nenhum provedor configurado: some com os botões e o divisor (mas ainda mostra um erro de retorno).
-  if (ativos && !ativos.google && !ativos.github) return erro ? <Aviso tipo="erro">{erro}</Aviso> : null
+  // Nenhum provedor disponível: some com os botões e o divisor (mas ainda mostra um erro de retorno).
+  if (ativos && !mostrarGoogle && !mostrarGithub) return erro ? <Aviso tipo="erro">{erro}</Aviso> : null
 
   return (
     <div className="flex flex-col gap-4">
       {erro && <Aviso tipo="erro">{erro}</Aviso>}
       <div className="flex flex-col gap-3">
-        {ativos?.google !== false && (
+        {mostrarGoogle && (
           <a href={link('google')} className={`${BOTAO} ${CHEIO}`}>
             <span className="grid size-7 place-items-center rounded-full bg-white">
               <LogoGoogle />
@@ -72,7 +75,7 @@ function AcessoSocial({ tipo = 'usuaria', acao = 'entrar', textoDivisor = 'ou' }
             {verbo} Google
           </a>
         )}
-        {ativos?.github !== false && (
+        {mostrarGithub && (
           <a href={link('github')} className={`${BOTAO} ${CONTORNO}`}>
             <LogoGithub /> {verbo} GitHub
           </a>

@@ -12,6 +12,7 @@ import { Aviso } from '../ui/Campo'
 import { JanelaPublicacao } from './Compositor'
 import { MODELOS_CANDIDATA, MODELOS_EMPRESA } from '../../data/modelosPublicacao'
 import GaleriaImagens from './GaleriaImagens'
+import NumeroRolante from '../movimento/NumeroRolante'
 import { useSessao } from '../../hooks/useSessao'
 import { LIMITE_COMENTARIO, TIPOS, linkAssunto, seguirPerfil, tempoRelativo } from '../../services/comunidade'
 import {
@@ -405,21 +406,16 @@ function CartaoPost({ publicacao, aoExcluir, aoAtualizar, acoesExtras = [], come
   const longo = texto.length > LIMITE_RESUMO
   const textoVisivel = longo && !expandido ? `${texto.slice(0, LIMITE_RESUMO).trimEnd()}…` : texto
 
-  // Ações no estilo do X: cada uma com sua cor ao passar o mouse e o contador ao lado.
-  const acao = (cor) =>
-    cn(
-      'group/acao inline-flex h-9 items-center gap-1 rounded-full pr-2.5 text-[13px] font-semibold text-suave tabular-nums transition-colors duration-300',
-      cor
-    )
-  const bolha = 'grid size-9 place-items-center rounded-full transition-[background-color,transform] duration-300 group-hover/acao:scale-105'
+  // Barra de ações no estilo do Instagram: curtir, comentar e enviar à esquerda; salvar à direita.
+  const acao = 'group/acao relative grid size-10 place-items-center rounded-full transition-[color,background-color,transform] duration-300 active:scale-90'
 
   return (
     <article
       className={cn(
         'group/post relative animar-entrada',
         variante === 'linha'
-          ? 'px-4 py-4 transition-colors duration-300 hover:bg-[linear-gradient(90deg,rgba(251,241,244,0.55),rgba(255,255,255,0))] sm:px-5'
-          : 'overflow-hidden rounded-3xl border border-rosa/10 bg-white px-4 py-4 shadow-[0_1px_2px_rgba(94,26,50,0.04),0_18px_40px_-30px_rgba(94,26,50,0.45)] sm:px-5',
+          ? 'px-4 pt-4 pb-3 transition-colors duration-300 hover:bg-[linear-gradient(90deg,rgba(251,241,244,0.55),rgba(255,255,255,0))] sm:px-5'
+          : 'overflow-hidden rounded-3xl border border-rosa/10 bg-white px-4 pt-4 pb-3 shadow-[0_1px_2px_rgba(94,26,50,0.04),0_18px_40px_-30px_rgba(94,26,50,0.45)] sm:px-5',
         className
       )}
       aria-label={`Publicação de ${autor.nome}`}
@@ -428,176 +424,183 @@ function CartaoPost({ publicacao, aoExcluir, aoAtualizar, acoesExtras = [], come
         <span aria-hidden="true" className="absolute inset-y-4 left-0 w-[3px] rounded-r-full bg-[linear-gradient(180deg,var(--color-vinho),var(--color-rosa),#f2c9d5)]" />
       )}
 
-      <div className="flex gap-3">
+      {/* Cabeçalho: avatar com anel de story, nome, selos, tempo e menu */}
+      <header className="flex items-center gap-3">
         <Link
           to={linkAutor ?? '#'}
           aria-label={`Ver o perfil de ${autor.nome}`}
           className={cn(
-            'h-fit shrink-0 bg-[conic-gradient(from_200deg,#e3a1b5,var(--color-rosa),var(--color-vinho),#e3a1b5)] p-[2px] transition-transform duration-300 hover:scale-105',
+            'shrink-0 bg-[conic-gradient(from_210deg,#f2c9d5,#e3a1b5,var(--color-rosa),var(--color-vinho),#c27a90,#f2c9d5)] p-[2px] transition-transform duration-300 hover:scale-105',
             daEmpresa ? 'rounded-2xl' : 'rounded-full'
           )}
         >
           <span className={cn('block bg-white p-[2px]', daEmpresa ? 'rounded-[14px]' : 'rounded-full')}>
-            <Avatar nome={autor.nome} foto={autor.foto} tamanho="md" className={daEmpresa ? 'rounded-xl' : undefined} />
+            <Avatar nome={autor.nome} foto={autor.foto} tamanho="md" className={cn('ring-0', daEmpresa && 'rounded-xl')} />
           </span>
         </Link>
 
         <div className="min-w-0 flex-1">
-          <header className="flex items-start gap-2">
-            <div className="min-w-0 flex-1">
-              <p className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[15px] leading-snug">
-                <NomeAutor autor={autor} link={linkAutor} className="max-w-full" />
-                <SelosAutor autor={autor} />
-                <span aria-hidden="true" className="text-suave">·</span>
-                <Link to={linkDaPublicacao(dados, visao)} className="shrink-0 text-sm text-suave hover:text-vinho hover:underline">
-                  <time dateTime={dados.criadaEm} title={dataCompleta(dados.criadaEm)}>
-                    {tempoRelativo(dados.criadaEm)}
-                  </time>
-                </Link>
-                {dados.editadaEm && <span className="shrink-0 text-xs text-suave">(editada)</span>}
-              </p>
-              <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[13px] text-suave">
-                <span className="truncate">{autor.detalhe || (daEmpresa ? 'Empresa' : 'Integrante da Bloom')}</span>
-                <span aria-hidden="true">·</span>
-                <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-rosa">
-                  <Icone nome={ICONE_TIPO[dados.tipo] ?? 'info'} tamanho={12} /> {rotuloTipo(dados.tipo)}
-                </span>
-              </p>
-            </div>
-            {visao === 'candidata' && !daEmpresa && !dados.minha && !seguindo && (
-              <button
-                type="button"
-                onClick={seguir}
-                aria-label={`Seguir ${autor.nome}`}
-                className="h-8 shrink-0 rounded-full bg-vinho-escuro px-3.5 text-xs font-bold text-white opacity-90 shadow-[0_8px_18px_-10px_rgba(94,26,50,0.9)] transition-[background-color,opacity] duration-300 hover:bg-rosa hover:opacity-100"
-              >
-                Seguir
-              </button>
-            )}
-            <Menu
-              rotulo="Mais opções da publicação"
-              itens={[
-                { rotulo: dados.salva ? 'Remover dos salvos' : 'Salvar publicação', icone: 'salvar', aoClicar: salvar },
-                { rotulo: 'Copiar link', icone: 'link', aoClicar: () => copiar(`${window.location.origin}${linkDaPublicacao(dados, visao)}`, 'Link copiado') },
-                texto && { rotulo: 'Copiar texto', icone: 'documento', aoClicar: () => copiar(texto, 'Texto copiado') },
-                dados.minha && { rotulo: 'Editar publicação', icone: 'editar', aoClicar: () => setEditando(true) },
-                !dados.minha && { rotulo: 'Denunciar publicação', icone: 'info', aoClicar: () => setDenunciando(true) },
-                ...acoesExtras.map((x) => ({ rotulo: x.rotulo, icone: x.icone ?? 'fechar', aoClicar: x.aoClicar })),
-                dados.minha && { rotulo: 'Excluir publicação', icone: 'lixeira', perigo: true, aoClicar: () => setConfirmando(true) },
-              ]}
-            />
-          </header>
-
-          {texto && (
-            <p className="mt-2 text-[15px] leading-relaxed break-words whitespace-pre-line text-tinta">
-              <Texto texto={textoVisivel} visao={visao} />
-              {longo && (
-                <button type="button" onClick={() => setExpandido((v) => !v)} className="ml-1 font-semibold text-rosa hover:text-vinho">
-                  {expandido ? 'ver menos' : 'ver mais'}
-                </button>
-              )}
-            </p>
-          )}
-
-          {dados.imagens.length > 0 && (
-            <GaleriaImagens
-              imagens={dados.imagens}
-              descricao={`Imagem publicada por ${autor.nome}`}
-              aoDuploClique={curtirComDuploClique}
-              className="mt-3 rounded-2xl border border-rosa/10 shadow-[0_14px_30px_-24px_rgba(94,26,50,0.55)]"
-            >
-              {coracao > 0 && (
-                <span key={coracao} aria-hidden="true" className="pointer-events-none absolute inset-0 grid place-items-center">
-                  <Icone nome="coracao" preenchido tamanho={96} className="animate-[curtir-grande_.9s_var(--ease-bloom)_both] text-white drop-shadow-[0_8px_24px_rgba(94,26,50,0.55)]" />
-                </span>
-              )}
-            </GaleriaImagens>
-          )}
-
-          {denunciando && (
-            <FormularioDenuncia alvoTipo={dados.origem === 'empresa' ? 'publicacao_empresa' : 'publicacao'} alvoId={dados.id} aoFechar={() => setDenunciando(false)} className="mt-3" />
-          )}
-
-          {confirmando && (
-            <div role="alertdialog" aria-label="Confirmar exclusão" className="mt-3 flex flex-wrap items-center gap-2 rounded-2xl bg-erro-claro px-4 py-3 text-sm">
-              <span className="flex-1 font-semibold text-erro">Excluir esta publicação? Não dá para desfazer.</span>
-              <Botao tamanho="sm" className="bg-erro hover:bg-erro/90" onClick={excluir} disabled={ocupado}>
-                Excluir
-              </Botao>
-              <Botao tamanho="sm" variante="secundario" onClick={() => setConfirmando(false)}>
-                Cancelar
-              </Botao>
-            </div>
-          )}
-
-          <div className="-ml-2 mt-2 flex max-w-md items-center justify-between">
-            <button
-              type="button"
-              onClick={() => setAbertos((v) => !v)}
-              aria-expanded={abertos}
-              aria-label={`Comentários (${dados.comentarios})`}
-              className={acao(cn('hover:text-vinho', abertos && 'text-vinho'))}
-            >
-              <span className={cn(bolha, 'group-hover/acao:bg-blush', abertos && 'bg-blush')}>
-                <Icone nome="mensagem" tamanho={19} />
-              </span>
-              {dados.comentarios || ''}
-            </button>
-            <button type="button" onClick={() => setEnviando(true)} aria-label={`Compartilhar pela Bloom (${dados.compartilhamentos})`} title="Enviar por mensagem" className={acao('hover:text-sucesso')}>
-              <span className={cn(bolha, 'group-hover/acao:bg-sucesso-claro')}>
-                <Icone nome="compartilhar" tamanho={18} className="transition-transform duration-300 group-hover/acao:translate-x-0.5 group-hover/acao:-translate-y-0.5" />
-              </span>
-              {dados.compartilhamentos || ''}
-            </button>
-            <button
-              type="button"
-              onClick={curtir}
-              aria-pressed={dados.curtiu}
-              aria-label={`${dados.curtiu ? 'Descurtir' : 'Curtir'} (${dados.curtidas})`}
-              className={acao(cn('hover:text-rosa', dados.curtiu && 'text-rosa'))}
-            >
-              <span className={cn(bolha, 'group-hover/acao:bg-blush')}>
-                <span key={pulso} className={cn('inline-flex', pulso > 0 && 'animate-[pulsar_.45s_ease-out]')}>
-                  <Icone nome="coracao" tamanho={20} preenchido={dados.curtiu} />
-                </span>
-              </span>
-              {dados.curtidas || ''}
-            </button>
-            <button
-              type="button"
-              onClick={salvar}
-              aria-pressed={dados.salva}
-              aria-label={dados.salva ? 'Remover dos salvos' : 'Salvar publicação'}
-              title={dados.salva ? 'Remover dos salvos' : 'Salvar'}
-              className={acao(cn('hover:text-vinho', dados.salva && 'text-vinho'))}
-            >
-              <span className={cn(bolha, 'group-hover/acao:bg-blush')}>
-                <Icone nome="salvar" tamanho={19} preenchido={dados.salva} className={cn('transition-transform duration-300', dados.salva && 'scale-110')} />
-              </span>
-            </button>
-          </div>
-
-          {aviso && (
-            <p role="status" className="mt-1 inline-flex animate-[surgir_.3s_var(--ease-bloom)_both] items-center gap-1 rounded-full bg-sucesso-claro px-2.5 py-1 text-xs font-bold text-sucesso">
-              <Icone nome="check" tamanho={13} /> {aviso}
-            </p>
-          )}
-
-          {erro && (
-            <Aviso tipo="erro" className="mt-2">
-              {erro}
-            </Aviso>
-          )}
-
-          {dados.comentarios > 0 && !abertos && (
-            <button type="button" onClick={() => setAbertos(true)} className="mt-1 text-[13px] text-suave transition-colors hover:text-vinho">
-              Ver {dados.comentarios === 1 ? 'o comentário' : `os ${dados.comentarios} comentários`}
-            </button>
-          )}
-
-          {abertos && <Comentarios publicacao={dados} visao={visao} aoErro={setErro} aoMudarTotal={(n) => setDados((d) => ({ ...d, comentarios: n }))} />}
+          <p className="flex min-w-0 items-center gap-1.5 text-[15px] leading-snug">
+            <NomeAutor autor={autor} link={linkAutor} className="min-w-0" />
+            <SelosAutor autor={autor} />
+            <span aria-hidden="true" className="text-suave">·</span>
+            <Link to={linkDaPublicacao(dados, visao)} className="shrink-0 text-sm text-suave hover:text-vinho hover:underline">
+              <time dateTime={dados.criadaEm} title={dataCompleta(dados.criadaEm)}>
+                {tempoRelativo(dados.criadaEm)}
+              </time>
+            </Link>
+            {dados.editadaEm && <span className="shrink-0 text-xs text-suave">(editada)</span>}
+          </p>
+          <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[13px] text-suave">
+            <span className="truncate">{autor.detalhe || (daEmpresa ? 'Empresa' : 'Integrante da Bloom')}</span>
+            <span aria-hidden="true">·</span>
+            <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-rosa">
+              <Icone nome={ICONE_TIPO[dados.tipo] ?? 'info'} tamanho={12} /> {rotuloTipo(dados.tipo)}
+            </span>
+          </p>
         </div>
+
+        {visao === 'candidata' && !daEmpresa && !dados.minha && !seguindo && (
+          <button
+            type="button"
+            onClick={seguir}
+            aria-label={`Seguir ${autor.nome}`}
+            className="h-8 shrink-0 rounded-full bg-tinta px-4 text-xs font-bold text-white transition-[background-color,transform] duration-300 hover:bg-vinho active:scale-95"
+          >
+            Seguir
+          </button>
+        )}
+        <Menu
+          rotulo="Mais opções da publicação"
+          itens={[
+            { rotulo: dados.salva ? 'Remover dos salvos' : 'Salvar publicação', icone: 'salvar', aoClicar: salvar },
+            { rotulo: 'Copiar link', icone: 'link', aoClicar: () => copiar(`${window.location.origin}${linkDaPublicacao(dados, visao)}`, 'Link copiado') },
+            texto && { rotulo: 'Copiar texto', icone: 'documento', aoClicar: () => copiar(texto, 'Texto copiado') },
+            dados.minha && { rotulo: 'Editar publicação', icone: 'editar', aoClicar: () => setEditando(true) },
+            !dados.minha && { rotulo: 'Denunciar publicação', icone: 'info', aoClicar: () => setDenunciando(true) },
+            ...acoesExtras.map((x) => ({ rotulo: x.rotulo, icone: x.icone ?? 'fechar', aoClicar: x.aoClicar })),
+            dados.minha && { rotulo: 'Excluir publicação', icone: 'lixeira', perigo: true, aoClicar: () => setConfirmando(true) },
+          ]}
+        />
+      </header>
+
+      {/* Texto no estilo do X, logo abaixo do cabeçalho */}
+      {texto && (
+        <p className="mt-3 text-[15px] leading-relaxed break-words whitespace-pre-line text-tinta">
+          <Texto texto={textoVisivel} visao={visao} />
+          {longo && (
+            <button type="button" onClick={() => setExpandido((v) => !v)} className="ml-1 font-semibold text-suave hover:text-vinho">
+              {expandido ? 'ver menos' : 'mais'}
+            </button>
+          )}
+        </p>
+      )}
+
+      {/* Imagens no estilo do Instagram, com curtida por duplo toque */}
+      {dados.imagens.length > 0 && (
+        <GaleriaImagens
+          imagens={dados.imagens}
+          descricao={`Imagem publicada por ${autor.nome}`}
+          aoDuploClique={curtirComDuploClique}
+          className="mt-3 rounded-2xl border border-rosa/10 shadow-[0_14px_30px_-24px_rgba(94,26,50,0.55)]"
+        >
+          {coracao > 0 && (
+            <span key={coracao} aria-hidden="true" className="pointer-events-none absolute inset-0 grid place-items-center">
+              <Icone nome="coracao" preenchido tamanho={96} className="animate-[curtir-grande_.9s_var(--ease-bloom)_both] text-white drop-shadow-[0_8px_24px_rgba(94,26,50,0.55)]" />
+            </span>
+          )}
+        </GaleriaImagens>
+      )}
+
+      {denunciando && (
+        <FormularioDenuncia alvoTipo={dados.origem === 'empresa' ? 'publicacao_empresa' : 'publicacao'} alvoId={dados.id} aoFechar={() => setDenunciando(false)} className="mt-3" />
+      )}
+
+      {confirmando && (
+        <div role="alertdialog" aria-label="Confirmar exclusão" className="mt-3 flex flex-wrap items-center gap-2 rounded-2xl bg-erro-claro px-4 py-3 text-sm">
+          <span className="flex-1 font-semibold text-erro">Excluir esta publicação? Não dá para desfazer.</span>
+          <Botao tamanho="sm" className="bg-erro hover:bg-erro/90" onClick={excluir} disabled={ocupado}>
+            Excluir
+          </Botao>
+          <Botao tamanho="sm" variante="secundario" onClick={() => setConfirmando(false)}>
+            Cancelar
+          </Botao>
+        </div>
+      )}
+
+      <div className="-mx-2 mt-1.5 flex items-center">
+        <button
+          type="button"
+          onClick={curtir}
+          aria-pressed={dados.curtiu}
+          aria-label={`${dados.curtiu ? 'Descurtir' : 'Curtir'} (${dados.curtidas})`}
+          className={cn(acao, dados.curtiu ? 'text-rosa' : 'text-tinta hover:text-rosa')}
+        >
+          <span key={pulso} className={cn('inline-flex', pulso > 0 && 'animate-[pulsar_.45s_ease-out]')}>
+            <Icone nome="coracao" tamanho={24} preenchido={dados.curtiu} />
+          </span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setAbertos((v) => !v)}
+          aria-expanded={abertos}
+          aria-label={`Comentários (${dados.comentarios})`}
+          className={cn(acao, abertos ? 'text-vinho' : 'text-tinta hover:text-vinho')}
+        >
+          <Icone nome="mensagem" tamanho={23} className="transition-transform duration-300 group-hover/acao:-rotate-6" />
+        </button>
+        <button
+          type="button"
+          onClick={() => setEnviando(true)}
+          aria-label={`Enviar por mensagem (${dados.compartilhamentos})`}
+          title="Enviar por mensagem"
+          className={cn(acao, 'text-tinta hover:text-vinho')}
+        >
+          <Icone nome="compartilhar" tamanho={22} className="transition-transform duration-300 group-hover/acao:translate-x-0.5 group-hover/acao:-translate-y-0.5" />
+        </button>
+        {dados.compartilhamentos > 0 && (
+          <span className="text-[13px] font-semibold text-suave" title="Envios por mensagem">
+            <NumeroRolante valor={dados.compartilhamentos} />
+          </span>
+        )}
+        <button
+          type="button"
+          onClick={salvar}
+          aria-pressed={dados.salva}
+          aria-label={dados.salva ? 'Remover dos salvos' : 'Salvar publicação'}
+          title={dados.salva ? 'Remover dos salvos' : 'Salvar'}
+          className={cn(acao, 'ml-auto', dados.salva ? 'text-vinho' : 'text-tinta hover:text-vinho')}
+        >
+          <Icone nome="salvar" tamanho={22} preenchido={dados.salva} className={cn('transition-transform duration-300', dados.salva && 'scale-110')} />
+        </button>
       </div>
+
+      {/* Linha de curtidas, como o "123 curtidas" do Instagram */}
+      {dados.curtidas > 0 && (
+        <p className="inline-flex items-center gap-1 text-sm font-bold text-tinta">
+          <NumeroRolante valor={dados.curtidas} /> {dados.curtidas === 1 ? 'curtida' : 'curtidas'}
+        </p>
+      )}
+
+      {aviso && (
+        <p role="status" className="mt-1.5 flex w-fit animate-[surgir_.3s_var(--ease-bloom)_both] items-center gap-1 rounded-full bg-sucesso-claro px-2.5 py-1 text-xs font-bold text-sucesso">
+          <Icone nome="check" tamanho={13} /> {aviso}
+        </p>
+      )}
+
+      {erro && (
+        <Aviso tipo="erro" className="mt-2">
+          {erro}
+        </Aviso>
+      )}
+
+      {dados.comentarios > 0 && !abertos && (
+        <button type="button" onClick={() => setAbertos(true)} className="mt-1 block text-sm text-suave transition-colors hover:text-vinho">
+          {dados.comentarios === 1 ? 'Ver o comentário' : `Ver todos os ${dados.comentarios} comentários`}
+        </button>
+      )}
+
+      {abertos && <Comentarios publicacao={dados} visao={visao} aoErro={setErro} aoMudarTotal={(n) => setDados((d) => ({ ...d, comentarios: n }))} />}
 
       {enviando && (
         <EnviarPublicacao

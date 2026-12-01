@@ -10,6 +10,7 @@ import VerificacaoEmpresa from '../../components/empresa/VerificacaoEmpresa'
 import TituloPagina from '../../components/candidata/TituloPagina'
 import Botao from '../../components/ui/Botao'
 import { sair } from '../../services/auth'
+import { SeletorTema } from '../../components/ui/AlternarTema'
 
 function Secao({ id, icone, titulo, descricao, children }) {
   return (
@@ -93,6 +94,10 @@ function Configuracoes() {
             Qualquer pessoa vê o perfil público da empresa em Empresas (nome, foto, capa, área, localização, descrição, site e as vagas
             abertas), mesmo sem conta. Candidatas autenticadas se candidatam e conversam com a empresa pelas candidaturas. A empresa vê os dados públicos das profissionais e o que cada uma permitir mostrar e, nas candidaturas, o que a candidata enviou e o perfil profissional dela.
           </p>
+        </Secao>
+
+        <Secao icone="paleta" titulo="Aparência" descricao="Tema claro, escuro ou igual ao do seu aparelho.">
+          <SeletorTema className="max-w-sm" />
         </Secao>
 
         <Secao icone="sair" titulo="Sessão" descricao="Encerrar o acesso neste navegador.">

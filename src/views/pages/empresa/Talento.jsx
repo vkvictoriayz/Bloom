@@ -9,6 +9,7 @@ import Icone from '../../components/Icone'
 import { Carregando, ErroAoCarregar } from '../../components/empresa/Estados'
 import PerfilProfissional from '../../components/empresa/PerfilProfissional'
 import { useCarregar } from '../../components/empresa/useCarregar'
+import BotaoMensagemTalento from '../../components/empresa/BotaoMensagemTalento'
 import { TIPOS, tempoRelativo } from '../../services/comunidade'
 import Botao from '../../components/ui/Botao'
 import { AreaTexto, Campo, Selecao } from '../../components/ui/Campo'
@@ -109,7 +110,11 @@ function Talento() {
         <section className="cartao overflow-hidden lg:self-start">
           <Capa imagem={talento.capa} className="h-28 rounded-none sm:h-28" />
           <div className="px-6 pb-6">
-            <Avatar nome={talento.nome} foto={talento.foto} tamanho="xl" className="relative z-10 -mt-14 ring-4 ring-branco" />
+            <span className="relative z-10 -mt-14 inline-block rounded-full bg-[conic-gradient(from_210deg,#f2c9d5,#e3a1b5,var(--color-rosa),var(--color-vinho),#c27a90,#f2c9d5)] p-[3px] shadow-[0_18px_40px_-20px_rgba(94,26,50,0.7)]">
+              <span className="block rounded-full bg-white p-1">
+                <Avatar nome={talento.nome} foto={talento.foto} tamanho="xl" className="ring-0" />
+              </span>
+            </span>
             <h2 className="mt-4 flex flex-wrap items-center gap-2 font-display text-2xl text-tinta">
               {talento.nome}
             </h2>
@@ -129,7 +134,8 @@ function Talento() {
                 <Icone nome="email" tamanho={15} /> {talento.email}
               </a>
             )}
-            <Botao as={Link} to={`/empresa/portfolio/${id}`} variante="secundario" tamanho="sm" className="mt-5 w-full">
+            <BotaoMensagemTalento id={id} nome={talento.nome} className="mt-5" />
+            <Botao as={Link} to={`/empresa/portfolio/${id}`} variante="secundario" tamanho="sm" className="mt-2 w-full">
               <Icone nome="pasta" tamanho={15} /> Ver portfólio de projetos
             </Botao>
             <p className="mt-6 border-t border-linha pt-4 text-xs text-suave">

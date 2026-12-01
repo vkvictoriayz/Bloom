@@ -13,7 +13,7 @@ import Esqueleto from '../../components/ui/Esqueleto'
 import { useSessao } from '../../hooks/useSessao'
 import { lerPerfis, tempoRelativo } from '../../services/comunidade'
 import { abrirComCandidata, listarConversasDirect, ouvirTempoReal } from '../../services/direct'
-import { listarCandidaturasEmpresa } from '../../services/empresa'
+import { listarCandidaturasEmpresa, listarTalentos } from '../../services/empresa'
 import { listarCandidaturasServidor } from '../../services/vagasApi'
 import { abrirConversa } from '../../services/recursos'
 import { cn } from '../../lib/cn'
@@ -42,13 +42,22 @@ function NovaMensagem({ empresa, base, aoFechar }) {
     const espera = setTimeout(async () => {
       try {
         if (empresa) {
-          const r = await listarCandidaturasEmpresa()
+          // Empresas falam com as candidatas das suas vagas e com qualquer talento de perfil público.
           const alvo = busca.trim().toLowerCase()
-          const itens = (r.candidaturas ?? r ?? [])
-            .filter((c) => !alvo || c.candidata.nome.toLowerCase().includes(alvo) || c.vaga.titulo.toLowerCase().includes(alvo))
+          const [r, t] = await Promise.all([listarCandidaturasEmpresa().catch(() => ({ candidaturas: [] })), listarTalentos({ busca: busca.trim() })])
+          const vistas = new Set()
+          const candidatas = (r.candidaturas ?? [])
+            .filter((c) => !alvo || `${c.candidata.nome} ${c.vaga.titulo}`.toLowerCase().includes(alvo))
             .slice(0, 20)
-            .map((c) => ({ chave: `c${c.id}`, candidaturaId: c.id, nome: c.candidata.nome, foto: c.candidata.foto, detalhe: `${c.vaga.titulo} · ${c.status}` }))
-          if (ativo) setLista(itens)
+            .map((c) => {
+              vistas.add(String(c.candidata.id))
+              return { chave: `c${c.id}`, candidaturaId: c.id, nome: c.candidata.nome, foto: c.candidata.foto, detalhe: `${c.vaga.titulo} · ${c.status}`, grupo: 'candidaturas' }
+            })
+          const talentos = (t.talentos ?? [])
+            .filter((p) => !vistas.has(String(p.id)))
+            .slice(0, 30)
+            .map((p) => ({ chave: `u${p.id}`, id: p.id, nome: p.nome, foto: p.foto, detalhe: p.area || 'Integrante da Bloom', grupo: 'talentos' }))
+          if (ativo) setLista([...candidatas, ...talentos])
         } else {
           // Candidatas falam com empresas pelas candidaturas; com integrantes, pelo perfil.
           const alvo = busca.trim().toLowerCase()
@@ -81,7 +90,7 @@ function NovaMensagem({ empresa, base, aoFechar }) {
         navigate(`${base}/c${r.conversa.id}${empresa ? '' : '?aba=empresas'}`)
       } else {
         const r = await abrirComCandidata(item.id)
-        navigate(`${base}/${r.conversa.ref}?aba=candidatas`)
+        navigate(`${base}/${r.conversa.ref}${empresa ? '' : '?aba=candidatas'}`)
       }
       aoFechar()
     } catch (e) {
@@ -103,11 +112,10 @@ function NovaMensagem({ empresa, base, aoFechar }) {
         </header>
         <label className="flex items-center gap-3 border-b border-rosa/10 px-4 py-2.5">
           <span className="font-semibold text-tinta">Para:</span>
-          <input ref={campo} value={busca} onChange={(e) => setBusca(e.target.value)} placeholder={empresa ? 'Buscar candidata ou vaga…' : 'Buscar empresa, vaga ou integrante…'} className="h-9 flex-1 border-0 bg-transparent text-sm focus:ring-0 focus:outline-none" />
+          <input ref={campo} value={busca} onChange={(e) => setBusca(e.target.value)} placeholder={empresa ? 'Buscar candidata por nome, área ou vaga…' : 'Buscar empresa, vaga ou integrante…'} className="h-9 flex-1 border-0 bg-transparent text-sm focus:ring-0 focus:outline-none" />
         </label>
         {erro && <Aviso tipo="erro" className="m-3">{erro}</Aviso>}
         <ul className="min-h-0 flex-1 overflow-y-auto py-2">
-          {empresa && <li className="px-4 pt-1 pb-2 text-xs font-bold text-tinta-2">Candidatas das suas vagas</li>}
           {lista === null ? (
             [0, 1, 2].map((i) => (
               <li key={i} className="flex items-center gap-3 px-4 py-2">
@@ -116,10 +124,16 @@ function NovaMensagem({ empresa, base, aoFechar }) {
               </li>
             ))
           ) : lista.length === 0 ? (
-            <li className="px-4 py-3 text-sm text-suave">{empresa ? 'Nenhuma candidatura encontrada.' : 'Nenhuma empresa ou integrante encontrada.'}</li>
+            <li className="px-4 py-3 text-sm text-suave">{empresa ? 'Nenhuma candidata encontrada com esse nome.' : 'Nenhuma empresa ou integrante encontrada.'}</li>
           ) : (
             lista.map((item, i) => (
               <li key={item.chave}>
+                {empresa && (i === 0 || lista[i - 1].grupo !== item.grupo) && (
+                  <p className="flex items-center gap-1.5 px-4 pt-3 pb-1.5 text-xs font-bold text-tinta-2">
+                    <Icone nome={item.grupo === 'candidaturas' ? 'maleta' : 'grupo'} tamanho={13} className="text-rosa" />
+                    {item.grupo === 'candidaturas' ? 'Candidatas das suas vagas' : busca ? 'Candidatas da Bloom' : 'Talentos da Bloom'}
+                  </p>
+                )}
                 {!empresa && (i === 0 || lista[i - 1].empresa !== item.empresa) && (
                   <p className="flex items-center gap-1.5 px-4 pt-3 pb-1.5 text-xs font-bold text-tinta-2">
                     <Icone nome={item.empresa ? 'predio' : 'grupo'} tamanho={13} className="text-rosa" />
@@ -138,6 +152,7 @@ function NovaMensagem({ empresa, base, aoFechar }) {
             ))
           )}
         </ul>
+        {empresa && <p className="border-t border-rosa/10 px-4 py-2.5 text-[11px] text-suave">Você pode conversar com as candidatas das suas vagas e com qualquer integrante de perfil público da Bloom.</p>}
         {!empresa && <p className="border-t border-rosa/10 px-4 py-2.5 text-[11px] text-suave">Você conversa com as empresas das vagas em que se candidatou. Integrantes que não seguem você recebem sua mensagem como solicitação.</p>}
       </div>
     </div>,
@@ -146,6 +161,75 @@ function NovaMensagem({ empresa, base, aoFechar }) {
 }
 
 /* ------------------------------------------------------------------ lista */
+
+/**
+ * Para empresas: ao pesquisar na lista de conversas, mostra também as candidatas da Bloom
+ * com quem ainda não há conversa, para começar uma direto dali.
+ */
+function CandidatasParaConversar({ termo, base, nomesNaLista }) {
+  const navigate = useNavigate()
+  const [pessoas, setPessoas] = useState(null)
+  const [abrindo, setAbrindo] = useState(null)
+  const [erro, setErro] = useState('')
+
+  useEffect(() => {
+    let ativo = true
+    const jaNaLista = new Set(nomesNaLista ? nomesNaLista.split('|') : [])
+    const espera = setTimeout(() => {
+      listarTalentos({ busca: termo })
+        .then((r) => ativo && setPessoas((r.talentos ?? []).filter((p) => !jaNaLista.has(p.nome)).slice(0, 8)))
+        .catch((e) => ativo && (setErro(e.message), setPessoas([])))
+    }, 250)
+    return () => {
+      ativo = false
+      clearTimeout(espera)
+    }
+  }, [termo, nomesNaLista])
+
+  async function abrir(p) {
+    setAbrindo(p.id)
+    setErro('')
+    try {
+      const r = await abrirComCandidata(p.id)
+      navigate(`${base}/${r.conversa.ref}`)
+    } catch (e) {
+      setErro(e.message)
+    } finally {
+      setAbrindo(null)
+    }
+  }
+
+  if (pessoas !== null && pessoas.length === 0 && !erro) return null
+  return (
+    <div className="mt-2 border-t border-rosa/10 pt-2">
+      <p className="flex items-center gap-1.5 px-3 pt-1 pb-1.5 text-xs font-bold text-tinta-2">
+        <Icone nome="grupo" tamanho={13} className="text-rosa" /> Começar conversa com
+      </p>
+      {erro && <Aviso tipo="erro" className="mx-2 mb-2">{erro}</Aviso>}
+      {pessoas === null ? (
+        <div className="flex items-center gap-3 px-3 py-2">
+          <Esqueleto className="size-11 rounded-full" />
+          <Esqueleto className="h-4 w-36" />
+        </div>
+      ) : (
+        <ul>
+          {pessoas.map((p) => (
+            <li key={p.id}>
+              <button type="button" onClick={() => abrir(p)} disabled={abrindo !== null} className="flex w-full items-center gap-3 rounded-2xl px-3 py-2 text-left transition-colors hover:bg-blush/40 disabled:opacity-60">
+                <Avatar nome={p.nome} foto={p.foto} tamanho="md" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-semibold text-tinta">{p.nome}</span>
+                  <span className="block truncate text-xs text-suave">{p.area || 'Integrante da Bloom'}</span>
+                </span>
+                {abrindo === p.id ? <span className="text-xs text-suave">Abrindo…</span> : <Icone nome="mensagem" tamanho={18} className="text-rosa" />}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
 
 function ItemConversa({ c, ativa, base, sufixo = '', digitando }) {
   const tema = temaPorId(c.tema)
@@ -304,6 +388,8 @@ export function Mensagens({ base = '/candidata/mensagens' }) {
     .filter((c) => !termo || `${c.participante.nome} ${c.vaga ?? ''}`.toLowerCase().includes(termo))
   const nome = sessao?.usuario?.nome ?? ''
   const agora = Date.now()
+  // Chave estável: só refaz a busca de candidatas quando os nomes da lista mudam de fato.
+  const chaveNomes = lista.map((c) => c.participante.nome).join('|')
 
   return (
     <div className="-mx-4 -my-8 sm:-mx-6 lg:-mx-10 lg:-my-10">
@@ -328,7 +414,7 @@ export function Mensagens({ base = '/candidata/mensagens' }) {
                 type="search"
                 value={busca}
                 onChange={(e) => setBusca(e.target.value)}
-                placeholder={empresa ? 'Pesquisar candidata ou vaga' : 'Pesquisar empresa, vaga ou integrante'}
+                placeholder={empresa ? 'Pesquisar candidata, área ou vaga' : 'Pesquisar empresa, vaga ou integrante'}
                 className="h-10 w-full rounded-full border border-transparent bg-blush/40 pr-4 pl-10 text-sm text-tinta placeholder:text-suave transition-colors focus:border-rosa/40 focus:bg-white focus:ring-4 focus:ring-rosa/10 focus:outline-none"
               />
             </label>
@@ -371,7 +457,7 @@ export function Mensagens({ base = '/candidata/mensagens' }) {
               ))
             ) : lista.length === 0 ? (
               <div className="px-4 py-10 text-center text-sm text-suave">
-                <p>{termo ? 'Nenhuma conversa com esse nome.' : empresa ? 'Nenhuma conversa ainda.' : VAZIO_ABA[aba]}</p>
+                <p>{termo ? 'Nenhuma conversa com esse nome.' : empresa ? 'Nenhuma conversa ainda. Pesquise uma candidata acima ou toque em "Enviar mensagem".' : VAZIO_ABA[aba]}</p>
                 {(termo || aba === 'empresas') && !empresa && (
                   <button type="button" onClick={() => setNova(true)} className="mt-3 font-semibold text-rosa hover:text-vinho">
                     {aba === 'empresas' && !termo ? 'Falar com uma empresa' : 'Começar uma conversa nova'}
@@ -385,6 +471,7 @@ export function Mensagens({ base = '/candidata/mensagens' }) {
                 ))}
               </ul>
             )}
+            {empresa && termo && fonte !== null && <CandidatasParaConversar termo={busca.trim()} base={base} nomesNaLista={chaveNomes} />}
           </div>
         </section>
 
@@ -401,7 +488,7 @@ export function Mensagens({ base = '/candidata/mensagens' }) {
                 </span>
                 <p className="mt-4 font-display text-2xl text-vinho-escuro">Suas mensagens</p>
                 <p className="mt-1 max-w-xs text-sm text-tinta-2">
-                  {empresa ? 'Converse com as candidatas das suas vagas, em tempo real.' : 'Envie mensagens privadas para outras integrantes e para as empresas das suas candidaturas.'}
+                  {empresa ? 'Converse em tempo real com as candidatas das suas vagas e com os talentos da Bloom.' : 'Envie mensagens privadas para outras integrantes e para as empresas das suas candidaturas.'}
                 </p>
                 <Botao className="mt-5" onClick={() => setNova(true)}>
                   Enviar mensagem

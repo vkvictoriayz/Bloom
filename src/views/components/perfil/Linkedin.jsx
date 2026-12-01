@@ -5,6 +5,7 @@ import { Borboleta } from '../Logo'
 import Capa from '../candidata/Capa'
 import Avatar from '../comunidade/Avatar'
 import SeloPremium from '../conta/SeloPremium'
+import ContadorAnimado from '../movimento/ContadorAnimado'
 import { cn } from '../../lib/cn'
 
 // Peças de perfil no formato do LinkedIn, com a identidade da Bloom.
@@ -115,7 +116,7 @@ export function CabecalhoPerfil({ capa, foto, nome, titulo, tituloVazio, premium
         </div>
 
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <h1 className="font-display text-[2rem] leading-tight text-vinho-escuro sm:text-[2.35rem]">{nome}</h1>
+          <h1 className="text-[1.75rem] leading-tight font-extrabold tracking-tight text-tinta sm:text-[2rem]">{nome}</h1>
           {selo}
         </div>
         <p className={cn('mt-0.5 text-[17px] leading-snug', titulo ? 'text-tinta' : 'text-suave italic')}>{titulo || tituloVazio}</p>
@@ -132,19 +133,30 @@ export function CabecalhoPerfil({ capa, foto, nome, titulo, tituloVazio, premium
         )}
 
         {estatisticas.length > 0 && (
-          <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-            {estatisticas.map((e) =>
-              e.to ? (
-                <Link key={e.rotulo} to={e.to} className="font-semibold text-rosa hover:text-vinho hover:underline">
-                  <span className="tabular-nums">{e.valor}</span> {e.rotulo}
-                </Link>
-              ) : (
-                <span key={e.rotulo} className="font-semibold text-tinta-2">
-                  <span className="tabular-nums">{e.valor}</span> {e.rotulo}
-                </span>
+          <ul className="mt-4 grid max-w-md grid-cols-3 overflow-hidden rounded-2xl border border-rosa/10 bg-[linear-gradient(180deg,#fffafb,#fbf1f4)]">
+            {estatisticas.map((e, i) => {
+              const conteudo = (
+                <>
+                  <span className="block text-xl leading-none font-extrabold tracking-tight text-tinta tabular-nums sm:text-[1.4rem]">
+                    <ContadorAnimado valor={e.valor} duracao={0.9} />
+                  </span>
+                  <span className="mt-1 block text-xs font-semibold text-suave">{e.rotulo}</span>
+                </>
               )
-            )}
-          </p>
+              const classe = cn('block px-3 py-3 text-center transition-colors', i > 0 && 'border-l border-rosa/10')
+              return (
+                <li key={e.rotulo}>
+                  {e.to ? (
+                    <Link to={e.to} className={cn(classe, 'hover:bg-blush/50')}>
+                      {conteudo}
+                    </Link>
+                  ) : (
+                    <span className={classe}>{conteudo}</span>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
         )}
 
         {acoes && <div className="mt-4 flex flex-wrap items-center gap-2">{acoes}</div>}

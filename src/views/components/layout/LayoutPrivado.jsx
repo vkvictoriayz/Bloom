@@ -5,6 +5,7 @@ import Icone from '../Icone'
 import Logo, { Borboleta } from '../Logo'
 import Avatar from '../comunidade/Avatar'
 import SeloPremium from '../conta/SeloPremium'
+import { BotaoTema } from '../ui/AlternarTema'
 import { sair } from '../../services/auth'
 import { contarMensagensNaoLidas, contarNaoLidas, EVENTO_MENSAGENS, EVENTO_NOTIFICACOES } from '../../services/recursos'
 import { iniciarTempoReal, ouvirTempoReal } from '../../services/direct'
@@ -476,6 +477,7 @@ function LayoutPrivado({ config, usuario, foto, contexto, faixa, premium = false
           <BuscaGeral busca={config.busca} />
 
           <div className="ml-auto flex shrink-0 items-center gap-0.5 sm:gap-1">
+            <BotaoTema />
             {config.mensagens && (
               <NavLink
                 to={config.mensagens}

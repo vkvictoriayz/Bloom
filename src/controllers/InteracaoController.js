@@ -77,7 +77,7 @@ async function detalhesConversas(conversas, tipo) {
   const [usuarias, empresas, candidaturas] = await Promise.all([
     tipo === "empresa" ? Usuaria.findAll({ where: { id: { [Op.in]: ids("usuariaId") } } }) : [],
     tipo === "usuaria" ? Empresa.findAll({ where: { id: { [Op.in]: ids("empresaId") } } }) : [],
-    Candidatura.findAll({ where: { id: { [Op.in]: ids("candidaturaId") } } }),
+    Candidatura.findAll({ where: { id: { [Op.in]: ids("candidaturaId").filter(Boolean) } } }),
   ]);
   const vagas = await Vaga.findAll({ where: { id: { [Op.in]: candidaturas.map((c) => c.vagaId) } } });
   const fotos = tipo === "empresa" ? await imagensDe("usuaria", ids("usuariaId")) : await imagensDe("empresa", ids("empresaId"));

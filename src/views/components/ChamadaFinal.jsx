@@ -29,7 +29,7 @@ function ChamadaFinal() {
             </svg>
           </em>
         </h2>
-        <p className="mx-auto mt-6 max-w-xl text-lg text-white/75">
+        <p className="mx-auto mt-6 max-w-xl text-lg text-white/90">
           Descubra oportunidades, conecte-se com outras mulheres da tecnologia e construa sua carreira no seu ritmo.
         </p>
         <div className="mt-10 flex flex-col justify-center gap-3 sm:flex-row">
@@ -49,7 +49,7 @@ function ChamadaFinal() {
       </div>
 
       {/* Curva de transição para o rodapé (mesma cor do rodapé) */}
-      <svg aria-hidden="true" viewBox="0 0 1440 120" preserveAspectRatio="none" className="absolute inset-x-0 -bottom-px h-16 w-full text-white sm:h-24">
+      <svg aria-hidden="true" viewBox="0 0 1440 120" preserveAspectRatio="none" className="absolute inset-x-0 -bottom-px h-16 w-full text-branco sm:h-24">
         <path d="M0 120 L0 70 C 240 10, 480 0, 720 40 C 960 80, 1200 95, 1440 30 L1440 120 Z" fill="currentColor" />
       </svg>
     </section>

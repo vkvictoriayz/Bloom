@@ -6,6 +6,7 @@ import Icone from '../Icone'
 import Logo from '../Logo'
 import Botao from '../ui/Botao'
 import NavSpotlight from '../ui/NavSpotlight'
+import { BotaoTema } from '../ui/AlternarTema'
 import { iniciais, primeiroNome, useSessao } from '../../hooks/useSessao'
 import { sair } from '../../services/auth'
 import { cn } from '../../lib/cn'
@@ -182,6 +183,7 @@ function Cabecalho() {
         </NavSpotlight>
 
         <div className={cn('hidden items-center gap-2 lg:flex', autenticada && 'ml-auto')}>
+          <BotaoTema />
           {autenticada ? (
             <>
               {!empresa && <BuscaVagas className="w-56 xl:w-72" />}
@@ -208,9 +210,10 @@ function Cabecalho() {
           )}
         </div>
 
+        <BotaoTema className="ml-auto lg:hidden" />
         <button
           type="button"
-          className="ml-auto grid size-10 place-items-center rounded-full border border-rosa/15 bg-white/70 text-vinho-escuro transition-colors duration-200 hover:bg-blush lg:hidden"
+          className="grid size-10 place-items-center rounded-full border border-rosa/15 bg-white/70 text-vinho-escuro transition-colors duration-200 hover:bg-blush lg:hidden"
           aria-label={menuAberto ? 'Fechar menu' : 'Abrir menu'}
           aria-expanded={menuAberto}
           aria-controls="menu-mobile"

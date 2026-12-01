@@ -26,9 +26,10 @@ export const Conversa = sequelize.define(
     id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true, field: "id_conversa" },
     usuariaId: { type: DataTypes.INTEGER, allowNull: false, field: "id_usuario", references: { model: "CADASTRO_USUARIA", key: "id_usuario" } },
     empresaId: { type: DataTypes.INTEGER, allowNull: false, field: "id_empresa", references: { model: "CADASTRO_EMPRESA", key: "id_empresa" } },
+    // Nulo quando a empresa iniciou a conversa sem uma candidatura (pela busca de candidatas).
     candidaturaId: {
       type: DataTypes.INTEGER,
-      allowNull: false,
+      allowNull: true,
       unique: true,
       field: "id_candidatura",
       references: { model: "CANDIDATURAS", key: "id_candidatura" },

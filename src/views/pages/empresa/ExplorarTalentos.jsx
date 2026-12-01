@@ -9,10 +9,12 @@ import {
   ErroAoCarregar,
 } from "../../components/empresa/Estados";
 import { useCarregar } from "../../components/empresa/useCarregar";
+import BotaoMensagemTalento from "../../components/empresa/BotaoMensagemTalento";
 import { IlustracaoConexoes } from "../../components/ilustracoes/Ilustracoes";
 import Botao from "../../components/ui/Botao";
 import CampoBusca from "../../components/ui/CampoBusca";
 import { Borboleta } from "../../components/Logo";
+import FeixeBorda from "../../components/movimento/FeixeBorda";
 import GradePublicacoes from "../../components/social/GradePublicacoes";
 import { Selecao } from "../../components/ui/Campo";
 import { Vazio, VazioDescricao, VazioTitulo } from "../../components/ui/Vazio";
@@ -125,7 +127,8 @@ function ExplorarTalentos() {
 
   return (
     <>
-      <header className="vidro relative overflow-hidden rounded-[2rem] px-5 py-7 sm:px-8 sm:py-9">
+      <header className="pagina-empresa vidro relative isolate overflow-hidden rounded-[2rem] px-5 py-7 sm:px-8 sm:py-9">
+        <FeixeBorda raio={32} tamanho={180} duracao={12} />
         <Borboleta tamanho={260} className="pointer-events-none absolute -top-10 -right-16 rotate-[-12deg] text-rosa/[0.08] motion-safe:animate-[flutuar_10s_ease-in-out_infinite]" />
         <p className="sobretitulo relative">Descoberta de talentos</p>
         <h1 className="relative mt-2 font-display text-4xl text-vinho-escuro sm:text-5xl">Explorar talentos</h1>
@@ -239,15 +242,18 @@ function ExplorarTalentos() {
                       <CartaoTalento
                         talento={t}
                         acao={
-                          <Botao
-                            as={Link}
-                            to={`/empresa/talentos/${t.id}`}
-                            variante="secundario"
-                            tamanho="sm"
-                            className="w-full"
-                          >
-                            Ver perfil
-                          </Botao>
+                          <div className="grid grid-cols-2 gap-2">
+                            <Botao
+                              as={Link}
+                              to={`/empresa/talentos/${t.id}`}
+                              variante="secundario"
+                              tamanho="sm"
+                              className="w-full"
+                            >
+                              Ver perfil
+                            </Botao>
+                            <BotaoMensagemTalento id={t.id} nome={t.nome} compacto />
+                          </div>
                         }
                       />
                     </li>

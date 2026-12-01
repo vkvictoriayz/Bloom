@@ -431,3 +431,329 @@
     }
   }
 }
+
+/* ============================================================
+   Área da empresa (todas as páginas, menos o feed)
+   Ativado pela marca "pagina-empresa" que o cabeçalho das páginas
+   (TituloPagina) e o painel colocam no conteúdo. Inspirado no
+   VengeanceUI: vidro claro, bordas que acendem e cartões que sobem.
+   ============================================================ */
+@layer components {
+  .area-bloom:has(.pagina-empresa) :where(main .cartao) {
+    border-radius: 1.5rem;
+    border-color: rgba(156, 74, 99, 0.13);
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(253, 246, 248, 0.94));
+    box-shadow: 0 1px 2px rgba(94, 26, 50, 0.04), 0 18px 40px -30px rgba(94, 26, 50, 0.45);
+    transition: transform 0.35s var(--ease-bloom), box-shadow 0.35s var(--ease-bloom), border-color 0.3s;
+  }
+  .area-bloom:has(.pagina-empresa) :where(main li.cartao, main article.cartao, main a.cartao):hover {
+    transform: translateY(-3px);
+    border-color: rgba(156, 74, 99, 0.32);
+    box-shadow: 0 1px 2px rgba(94, 26, 50, 0.05), 0 28px 50px -30px rgba(94, 26, 50, 0.6);
+  }
+
+  /* Botões de filtro e de alternância (aria-pressed) ganham o degradê da marca quando ativos */
+  .area-bloom:has(.pagina-empresa) main button[aria-pressed="true"]:is(.rounded-2xl, .rounded-xl) {
+    border-color: transparent;
+    background-image: linear-gradient(135deg, #ffffff, #fbeef2);
+    box-shadow: 0 0 0 2px rgba(156, 74, 99, 0.35), 0 16px 30px -22px rgba(94, 26, 50, 0.7);
+  }
+  .area-bloom:has(.pagina-empresa) main button[aria-pressed]:is(.rounded-2xl, .rounded-xl) {
+    transition: transform 0.3s var(--ease-bloom), box-shadow 0.3s, border-color 0.3s;
+  }
+  .area-bloom:has(.pagina-empresa) main button[aria-pressed]:is(.rounded-2xl, .rounded-xl):hover {
+    transform: translateY(-2px);
+  }
+
+  /* Campos de formulário com foco rosado e vidro */
+  .area-bloom:has(.pagina-empresa) main :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), select, textarea) {
+    border-radius: 0.9rem;
+    background-color: rgba(255, 255, 255, 0.88);
+    transition: border-color 0.25s, box-shadow 0.25s, background-color 0.25s;
+  }
+  .area-bloom:has(.pagina-empresa) main :is(input, select, textarea):focus {
+    border-color: var(--color-rosa);
+    background-color: #fff;
+    box-shadow: 0 0 0 4px rgba(156, 74, 99, 0.14);
+  }
+
+  /* Títulos de seção em Fraunces com um traço rosa */
+  .area-bloom:has(.pagina-empresa) main section > h2.font-display::after,
+  .area-bloom:has(.pagina-empresa) main section > div > h2.font-display::after {
+    content: "";
+    display: block;
+    width: 2.25rem;
+    height: 3px;
+    margin-top: 0.4rem;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--color-rosa), #e3a1b5);
+  }
+}
+
+/* ============================================================
+   Tema escuro (alternado pelo sol/lua)
+   Preto com tons claros de rosa:
+     fundo  #000000  <  cartões  #111012  <  menus/janelas  #1a181b
+   Texto quase branco, destaques em rosa claro e botões cheios
+   em rosa claro com texto preto (contraste alto e elegante).
+   O "branco" fixo dos componentes (bg-white, ring-white…) vira a
+   cor dos cartões; onde o texto é branco, o branco continua branco.
+   ============================================================ */
+@custom-variant escuro (&:where([data-tema="escuro"], [data-tema="escuro"] *));
+
+:root[data-tema="escuro"] {
+  color-scheme: dark;
+
+  /* Camadas em preto */
+  --color-papel: #000000;
+  --color-papel-2: #141215;
+  --color-branco: #111012;
+  --color-white: #111012;
+  --color-superficie-alta: #1a181b;
+
+  /* Texto: quase branco com um leve rosado */
+  --color-tinta: #fdf3f7;
+  --color-tinta-2: #e4d5dc;
+  --color-suave: #ab9ba3;
+
+  /* Bordas finas com um toque de rosa */
+  --color-linha: #2a2328;
+  --color-linha-forte: #52434a;
+
+  /* Rosas claros da marca */
+  --color-vinho: #ffb3cd;
+  --color-vinho-escuro: #ffe3ed;
+  --color-rosa: #f9a3c3;
+  --color-blush: #26151d;
+
+  --color-sucesso: #7fe0b0;
+  --color-sucesso-claro: #0f2219;
+  --color-alerta: #f3c57d;
+  --color-alerta-claro: #261d0d;
+  --color-erro: #ff9ca8;
+  --color-erro-claro: #2e1117;
+
+  --shadow-menu: 0 12px 32px rgba(0, 0, 0, 0.8);
+  --shadow-dica: 0 4px 12px rgba(0, 0, 0, 0.8);
+  --shadow-gaveta: 4px 0 32px rgba(0, 0, 0, 0.9);
+}
+
+/* Texto branco continua branco (e o que estiver dentro dele também enxerga o branco de verdade). */
+:root[data-tema="escuro"] :is([class~="text-white"], [class^="text-white/"], [class*=" text-white/"]) {
+  --color-white: #ffffff;
+}
+/* Branco só ao passar o mouse (hover:text-white, group-hover:text-white…): vale durante o hover. */
+:root[data-tema="escuro"] [class*=":text-white"]:is(:hover, :focus-visible, .group:hover *, [aria-current="page"], [aria-selected="true"], [aria-pressed="true"]) {
+  --color-white: #ffffff;
+}
+
+/* Ao passar o mouse, quem vira fundo rosa claro ganha texto preto (em vez de branco). */
+:root[data-tema="escuro"] [class*=":text-white"]:is([class*=":bg-rosa"], [class*=":bg-vinho"]):is(:hover, :focus-visible, .group:hover *) {
+  --color-white: #0b0709;
+}
+
+/* Botões, faixas e itens ativos cheios de rosa/vinho: rosa claro com texto preto.
+   (Só "bg-vinho" e "bg-rosa" de verdade; "bg-vinho-escuro" é tratado à parte, logo abaixo.) */
+:root[data-tema="escuro"] :is([class~="bg-vinho"], [class^="bg-vinho/"], [class*=" bg-vinho/"], [class~="bg-rosa"], [class^="bg-rosa/"], [class*=" bg-rosa/"], [class*=":bg-vinho"], [class*=":bg-rosa"], [class*="--color-vinho)"], [class*="--color-rosa)"], .item-ativo-bloom, .cartao-brilho-anel) {
+  --color-vinho: #f48fb5;
+  --color-rosa: #fbb4cd;
+}
+:root[data-tema="escuro"] :is([class~="bg-vinho"], [class^="bg-vinho/"], [class*=" bg-vinho/"], [class~="bg-rosa"], [class^="bg-rosa/"], [class*=" bg-rosa/"], [class*="--color-vinho)"], [class*="--color-rosa)"])[class~="text-white"],
+:root[data-tema="escuro"] .item-ativo-bloom {
+  --color-white: #0b0709;
+  color: #0b0709;
+}
+/* Dentro desses fundos rosa claro, o que era "branco translúcido" vira preto translúcido. */
+:root[data-tema="escuro"] :is([class~="bg-vinho"], [class~="bg-rosa"], [class*="--color-vinho)"], [class*="--color-rosa)"])[class~="text-white"] [class*="text-white"] {
+  --color-white: #0b0709;
+}
+/* Fundos vinho-escuro (selos "Empresa", sobreposições escuras sobre fotos): continuam escuros, com texto branco. */
+:root[data-tema="escuro"] [class*="bg-vinho-escuro"] {
+  --color-vinho-escuro: #3a1427;
+}
+
+/* Botões escuros do claro (bg-tinta, como o "Seguir") viram botões claros no escuro, como no X. */
+:root[data-tema="escuro"] [class~="bg-tinta"] {
+  --color-tinta: #fdf3f7;
+}
+:root[data-tema="escuro"] [class~="bg-tinta"][class~="text-white"] {
+  --color-white: #0b0709;
+  color: #0b0709;
+}
+/* Rosa usado como texto dentro de superfícies continua claro. */
+:root[data-tema="escuro"] :is([class*="bg-blush"], [class*="bg-papel"], [class*="bg-branco"], [class*="bg-white"]):not([class~="text-white"]) {
+  --color-vinho: #ffb3cd;
+  --color-rosa: #f9a3c3;
+  --color-vinho-escuro: #ffe3ed;
+  --color-tinta: #fdf3f7;
+}
+/* Dentro de faixas com texto branco (fundo vinho fixo), o rosa-claro da marca continua claro. */
+:root[data-tema="escuro"] [class~="text-white"] :is([class~="text-blush"], [class*=" text-blush/"]) {
+  color: #ffd6e5;
+}
+
+/* Rosas claros fixos (ex.: cards do carrossel) viram um rosa bem escuro, quase preto. */
+:root[data-tema="escuro"] :is([class*="bg-[#f0d6de]"], [class*="bg-[#f2c9d5]"], [class*="bg-[#fbf1f4]"], [class*="bg-[#f4e4e9]"], [class*="bg-[#efe8f6]"]) {
+  background-color: #1f1118;
+  --color-vinho-escuro: #ffe3ed;
+  --color-vinho: #ffb3cd;
+}
+
+/* Cabeçalho vinho fixo dos cartões de vaga do feed: preto-vinho com brilho rosa (texto branco legível). */
+:root[data-tema="escuro"] [class*="linear-gradient(120deg,#5e1a32,#85243d"] {
+  background-image:
+    radial-gradient(ellipse 80% 120% at 100% 0%, rgba(249, 163, 195, 0.28), transparent 60%),
+    linear-gradient(120deg, #170a10, #2a1120 55%, #3b1729) !important;
+}
+
+/* Faixas de vinho fixo (chamada final da página inicial): preto com brilho rosa no topo. */
+:root[data-tema="escuro"] [class*="#9c3352"] {
+  background-image: radial-gradient(ellipse 80% 70% at 50% 0%, rgba(249, 163, 195, 0.26), rgba(249, 163, 195, 0.06) 45%, #050304 100%) !important;
+}
+
+/* Degradês claros escritos direto nos componentes viram preto com brilho rosa. */
+:root[data-tema="escuro"] :is([class*="bg-[linear-gradient"], [class*="bg-[radial-gradient"]):is(
+  [class*="#fff"], [class*="#fbf"], [class*="#fdf"], [class*="#fcf"], [class*="#f9e"], [class*="#f8e"], [class*="#f7e"], [class*="#f6e"],
+  [class*="#f4e"], [class*="#f3e"], [class*="#f2c9d5,transparent"], [class*="rgba(255,255,255"], [class*="rgba(244,228,233"], [class*="rgba(251,"], [class*="rgba(253,"], [class*="rgba(241,220"]
+):not([class*="--color-vinho"], [class*="--color-rosa"], [class*="#5e1a32"], [class*="#85243d"]) {
+  background-image:
+    radial-gradient(ellipse 80% 90% at 100% 0%, rgba(249, 163, 195, 0.1), transparent 70%),
+    linear-gradient(160deg, #161316, #0e0c0e) !important;
+}
+
+:root[data-tema="escuro"] {
+  body {
+    background-color: #000;
+  }
+
+  /* Fundo preto com um brilho rosa bem suave nos cantos */
+  .fundo-bloom {
+    background-color: #000;
+    background-image:
+      radial-gradient(ellipse 55% 45% at 85% 0%, rgba(249, 163, 195, 0.09), transparent 70%),
+      radial-gradient(ellipse 45% 40% at 0% 100%, rgba(244, 143, 181, 0.06), transparent 70%);
+  }
+
+  .vidro {
+    border-color: rgba(249, 163, 195, 0.13);
+    background-color: rgba(17, 16, 18, 0.82);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 18px 40px -26px rgba(0, 0, 0, 1);
+  }
+
+  .area-bloom {
+    --color-linha: #2a2328;
+    --color-linha-forte: #52434a;
+    --color-papel-2: #141215;
+  }
+
+  /* Cartões: preto um degrau acima do fundo, com fio de luz no topo e borda rosada */
+  .cartao,
+  .area-bloom :where(.bg-branco.border:is(.rounded-xl, .rounded-2xl, .rounded-3xl):not(input, select, textarea, button, a)),
+  .area-bloom :where(.cartao) {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 1px 2px rgba(0, 0, 0, 0.6), 0 22px 44px -30px rgba(0, 0, 0, 1);
+  }
+  a.cartao:hover, button.cartao:hover {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 0 0 1px rgba(249, 163, 195, 0.25), 0 24px 48px -26px rgba(249, 163, 195, 0.3);
+  }
+
+  .area-bloom [role="tablist"]:is(.rounded-full) {
+    border-color: rgba(249, 163, 195, 0.14);
+    background-color: rgba(17, 16, 18, 0.85);
+  }
+
+  /* Área da empresa */
+  .area-bloom:has(.pagina-empresa) :where(main .cartao) {
+    border-color: rgba(249, 163, 195, 0.12);
+    background-image: linear-gradient(180deg, #161316, #0f0e10);
+  }
+  .area-bloom:has(.pagina-empresa) :where(main li.cartao, main article.cartao, main a.cartao):hover {
+    border-color: rgba(249, 163, 195, 0.35);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 28px 50px -28px rgba(249, 163, 195, 0.35);
+  }
+  .area-bloom:has(.pagina-empresa) main button[aria-pressed="true"]:is(.rounded-2xl, .rounded-xl) {
+    background-image: linear-gradient(135deg, #1c1419, #24161d);
+    box-shadow: 0 0 0 2px rgba(249, 163, 195, 0.55), 0 16px 30px -22px rgba(249, 163, 195, 0.35);
+  }
+
+  /* Campos: preto puro dentro dos cartões, foco rosa claro */
+  :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]), select, textarea):is([class*="bg-white"], [class*="bg-branco"], [class*="bg-papel"]),
+  .area-bloom:has(.pagina-empresa) main :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), select, textarea) {
+    background-color: #070607;
+  }
+  :is(input, select, textarea):focus {
+    border-color: var(--color-rosa);
+    box-shadow: 0 0 0 3px rgba(249, 163, 195, 0.18);
+  }
+  ::placeholder {
+    color: #85767d;
+  }
+
+  /* Menus, listas e dicas flutuantes ficam na camada mais alta */
+  :is([role="menu"], [role="listbox"], [role="tooltip"], [role="dialog"]) {
+    --color-white: var(--color-superficie-alta);
+    --color-branco: var(--color-superficie-alta);
+  }
+
+  /* Borboletas decorativas grandes: rosa vivo e translúcido, para ler como rosa sobre o preto */
+  [class*="text-[#d98ba3]"] {
+    color: #ff4f97;
+    opacity: 0.17 !important;
+  }
+
+  /* Borboletas animadas: tons vinho viram rosas claros */
+  .borboleta-viva:is([data-tom="vinho"], [data-tom="rosa"]) {
+    --bv-cima: #f48fb5 !important;
+    --bv-baixo: #ffc2d8 !important;
+    --bv-corpo: #ffe3ed !important;
+  }
+  /* Tom "suave" (decorações translúcidas): rosa vivo, que lê como rosa mesmo bem transparente */
+  .borboleta-viva[data-tom="suave"] {
+    --bv-cima: #ff5c9e !important;
+    --bv-baixo: #ff8dbb !important;
+    --bv-corpo: #ff4f97 !important;
+  }
+
+  /* Fotos e logos claros não ofuscam no preto */
+  main img {
+    filter: brightness(0.92) contrast(1.03);
+  }
+
+  .reflexo-carregando::after,
+  .reflexo::after {
+    background: linear-gradient(100deg, transparent 20%, rgba(249, 163, 195, 0.07) 50%, transparent 80%);
+  }
+
+  ::selection {
+    background: #f9a3c3;
+    color: #000;
+  }
+
+  :focus-visible {
+    outline-color: var(--color-rosa);
+  }
+
+  /* Bordas rosadas translúcidas: rosa claro bem leve sobre o preto */
+  [class*="border-rosa/1"],
+  [class*="border-rosa/2"] {
+    border-color: rgba(249, 163, 195, 0.13);
+  }
+  [class*="border-rosa/3"],
+  [class*="border-rosa/4"],
+  [class*="border-rosa/5"] {
+    border-color: rgba(249, 163, 195, 0.3);
+  }
+  [class*="divide-rosa/1"] > :not(:last-child) {
+    border-color: rgba(249, 163, 195, 0.1);
+  }
+  [class*="border-vinho-escuro/"] {
+    border-color: rgba(249, 163, 195, 0.2);
+  }
+}
+
+/* Transição suave só durante a troca de tema */
+:root.trocando-tema,
+:root.trocando-tema *,
+:root.trocando-tema *::before,
+:root.trocando-tema *::after {
+  transition: background-color 0.3s ease, border-color 0.3s ease, color 0.2s ease, fill 0.2s ease !important;
+}

@@ -12,6 +12,7 @@ import TituloPagina from '../../components/candidata/TituloPagina'
 import Botao from '../../components/ui/Botao'
 import { useSessao } from '../../hooks/useSessao'
 import { sair } from '../../services/auth'
+import { SeletorTema } from '../../components/ui/AlternarTema'
 
 function Secao({ icone, titulo, descricao, children }) {
   return (
@@ -94,6 +95,10 @@ function Configuracoes() {
           <Botao as={Link} to="/candidata/perfil/editar#preferencias" variante="secundario">
             Editar preferências
           </Botao>
+        </Secao>
+
+        <Secao icone="paleta" titulo="Aparência" descricao="Tema claro, escuro ou igual ao do seu aparelho.">
+          <SeletorTema className="max-w-sm" />
         </Secao>
 
         <Secao icone="sair" titulo="Sessão" descricao="Encerrar o acesso neste navegador.">

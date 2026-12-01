@@ -20,6 +20,9 @@ const VALIDADE_ESTADO = 10 * 60;
 const VALIDADE_PRE_CADASTRO = 30 * 60;
 
 const tipoValido = (t) => (t === "empresa" ? "empresa" : "usuaria");
+// Empresas entram só com Google (ou e-mail e senha); o GitHub fica restrito às candidatas.
+const PROVEDORES_EMPRESA = new Set(["google"]);
+const provedorPermitido = (provedor, tipo) => tipo !== "empresa" || PROVEDORES_EMPRESA.has(provedor);
 const paginaLogin = (tipo) => (tipo === "empresa" ? "/empresa/login" : "/login");
 const paginaCadastro = (tipo) => (tipo === "empresa" ? "/empresa/cadastro" : "/cadastro");
 
@@ -58,6 +61,7 @@ export function iniciar(req, res) {
   const tipo = tipoValido(req.query.tipo);
   const provedor = PROVEDORES[req.params.provedor];
   if (!provedor) return voltarComErro(res, tipo, "Forma de login desconhecida.");
+  if (!provedorPermitido(req.params.provedor, tipo)) return voltarComErro(res, tipo, `O login com ${provedor.nome} não está disponível para empresas.`);
   if (!provedor.configurado()) {
     return voltarComErro(res, tipo, `O login com ${provedor.nome} ainda não foi configurado nesta instalação da Bloom.`);
   }
@@ -76,6 +80,7 @@ export async function retorno(req, res) {
 
   const nomeProvedor = req.params.provedor;
   const provedor = PROVEDORES[nomeProvedor];
+  if (provedor && !provedorPermitido(nomeProvedor, tipo)) return voltarComErro(res, tipo, `O login com ${provedor.nome} não está disponível para empresas.`);
   if (!provedor || !estado || estado.uso !== "oauth_estado" || estado.provedor !== nomeProvedor || !nonce || !iguais(nonce, estado.nonce)) {
     return voltarComErro(res, tipo, "Não foi possível confirmar o login. Tente de novo.");
   }

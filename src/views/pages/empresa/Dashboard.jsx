@@ -7,6 +7,9 @@ import { Carregando, ErroAoCarregar } from '../../components/empresa/Estados'
 import { useCarregar } from '../../components/empresa/useCarregar'
 import Botao from '../../components/ui/Botao'
 import Selo from '../../components/ui/Selo'
+import { Borboleta } from '../../components/Logo'
+import ContadorAnimado from '../../components/movimento/ContadorAnimado'
+import FeixeBorda from '../../components/movimento/FeixeBorda'
 import { dataCurta, lerDashboard, VISUAL_VAGA } from '../../services/empresa'
 
 const ETAPAS = [
@@ -60,9 +63,10 @@ function CartaoVaga({ v }) {
   const pct = v.limiteCandidaturas ? Math.min(100, porcento(v.candidaturas, v.limiteCandidaturas)) : null
   const visual = VISUAL_VAGA[v.status]
   return (
-    <li className="cartao flex flex-col gap-4 p-5">
+    <li className="cartao relative flex flex-col gap-4 overflow-hidden p-5">
+      <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[linear-gradient(90deg,var(--color-vinho),var(--color-rosa),#f2c9d5)]" />
       <div className="flex items-start gap-3">
-        <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-blush text-vinho" aria-hidden="true">
+        <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-[linear-gradient(135deg,#fbf1f4,#f2c9d5)] text-vinho shadow-[0_8px_18px_-12px_rgba(94,26,50,0.7)]" aria-hidden="true">
           <Icone nome="maleta" tamanho={20} />
         </span>
         <div className="min-w-0 flex-1">
@@ -82,8 +86,10 @@ function CartaoVaga({ v }) {
           ['Aprovadas', v.aprovadas],
           ['Salvas', v.interessadas],
         ].map(([rotulo, valor]) => (
-          <div key={rotulo} className="rounded-lg bg-papel px-1 py-2">
-            <dd className="font-display text-xl text-tinta tabular-nums">{valor}</dd>
+          <div key={rotulo} className="rounded-xl border border-rosa/10 bg-white/80 px-1 py-2">
+            <dd className="font-display text-xl text-tinta tabular-nums">
+              <ContadorAnimado valor={valor} duracao={0.9} />
+            </dd>
             <dt className="text-[11px] text-suave">{rotulo}</dt>
           </div>
         ))}
@@ -97,7 +103,7 @@ function CartaoVaga({ v }) {
             </span>
           </div>
           <div className="mt-1 h-1.5 rounded-full bg-papel-2" aria-hidden="true">
-            <div className="h-full rounded-full bg-vinho" style={{ width: `${pct}%` }} />
+            <div className="h-full rounded-full bg-[linear-gradient(90deg,var(--color-rosa),var(--color-vinho))] transition-[width] duration-700" style={{ width: `${pct}%` }} />
           </div>
         </div>
       ) : (
@@ -123,9 +129,11 @@ function Dashboard() {
   const noMes = serie ? serie.candidaturas.reduce((a, b) => a + b, 0) : 0
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="pagina-empresa flex flex-col gap-6">
       <h1 className="sr-only">Painel de recrutamento</h1>
-      <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-vinho-escuro via-vinho to-rosa px-6 py-7 text-white sm:px-8">
+      <section className="relative isolate overflow-hidden rounded-[1.75rem] bg-[radial-gradient(ellipse_60%_90%_at_100%_0%,rgba(242,201,213,0.45),transparent_60%),linear-gradient(135deg,var(--color-vinho-escuro),var(--color-vinho)_55%,var(--color-rosa))] px-6 py-8 text-white shadow-[0_30px_60px_-34px_rgba(94,26,50,0.9)] sm:px-9 sm:py-9">
+        <FeixeBorda raio={28} tamanho={200} duracao={10} de="#ffffff" ate="#f2c9d5" />
+        <Borboleta tamanho={220} className="pointer-events-none absolute -right-10 -bottom-16 -z-10 rotate-[-14deg] text-white/[0.07] motion-safe:animate-[flutuar_10s_ease-in-out_infinite]" />
         <Petalas className="pointer-events-none absolute -top-6 -right-6 w-56 text-white/10" />
         <Petalas className="pointer-events-none absolute right-40 -bottom-10 hidden w-32 rotate-12 text-white/10 md:block" />
         <p className="relative text-xs font-bold tracking-[0.14em] text-white/70 uppercase">Painel de recrutamento</p>
@@ -191,11 +199,13 @@ function Dashboard() {
               ['publicacoes', 'Publicações', t.publicacoes, '/empresa/perfil', 'megafone'],
               ['salvas', 'Vagas salvas', t.interessadas, '/empresa/vagas', 'coracao'],
             ].map(([chave, rotulo, valor, para, icone]) => (
-              <Link key={chave} to={para} className="flex flex-col items-center gap-2 rounded-xl bg-papel px-2 py-4 text-center transition-colors hover:bg-blush">
+              <Link key={chave} to={para} className="group flex flex-col items-center gap-2 rounded-2xl border border-rosa/10 bg-[linear-gradient(180deg,#fffafb,#fbf1f4)] px-2 py-4 text-center transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-1 hover:border-rosa/30 hover:shadow-[0_18px_30px_-22px_rgba(94,26,50,0.7)]">
                 <span className="grid size-9 place-items-center rounded-full bg-branco text-vinho" aria-hidden="true">
                   <Icone nome={icone} tamanho={16} />
                 </span>
-                <span className="font-display text-2xl text-tinta tabular-nums">{valor}</span>
+                <span className="font-display text-2xl text-tinta tabular-nums">
+                  <ContadorAnimado valor={valor} />
+                </span>
                 <span className="text-xs text-suave">{rotulo}</span>
               </Link>
             ))}

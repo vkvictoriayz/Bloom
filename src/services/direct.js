@@ -15,7 +15,7 @@ import { aoMudarPresenca, emitir, estaOnline } from "./tempoReal.js";
 /*
  * Mensagens no estilo Direct. Junta os dois tipos de conversa que já existiam:
  *   "d<id>" — entre candidatas (CONVERSA_DIRETA / MENSAGEM_DIRETA)
- *   "c<id>" — entre candidata e empresa, ligada a uma candidatura (CONVERSA / MENSAGEM)
+ *   "c<id>" — entre candidata e empresa, ligada a uma candidatura ou iniciada pela empresa sem candidatura (CONVERSA / MENSAGEM)
  * Nada do formato antigo foi removido: este serviço só lê e grava nas mesmas tabelas.
  */
 
@@ -231,7 +231,7 @@ export async function listar(quem, caixa = "principal") {
     contas(daCaixa.map((c) => c.outro)),
     quem.tipo === "usuaria" ? Chat.bloqueadasPor(quem.id) : { euBloqueei: new Set(), meBloquearam: new Set() },
     mostraAtividade([quem, ...daCaixa.map((c) => c.outro)]),
-    idsC.length ? Candidatura.findAll({ attributes: ["id", "vagaId"], where: { id: { [Op.in]: daCaixa.filter((c) => c.tipo === "c").map((c) => c.linha.candidaturaId) } } }) : [],
+    idsC.length ? Candidatura.findAll({ attributes: ["id", "vagaId"], where: { id: { [Op.in]: daCaixa.filter((c) => c.tipo === "c" && c.linha.candidaturaId).map((c) => c.linha.candidaturaId) } } }) : [],
   ]);
   const vagas = candidaturas.length ? await Vaga.findAll({ attributes: ["id", "titulo"], where: { id: { [Op.in]: candidaturas.map((c) => c.vagaId) } } }) : [];
   const tituloVaga = new Map(candidaturas.map((c) => [c.id, vagas.find((v) => v.id === c.vagaId)?.titulo ?? null]));
@@ -337,7 +337,7 @@ export async function detalhe(conv, quem, { antes, depois } = {}) {
     mostraAtividade([quem, conv.outro]),
     preferencia(conv.ref, conv.outro),
     conv.tipo === "d" ? Chat.bloqueioEntre(quem.id, conv.outro.id) : null,
-    conv.tipo === "c" ? Candidatura.findByPk(conv.linha.candidaturaId).then((c) => (c ? Vaga.findByPk(c.vagaId) : null)) : null,
+    conv.tipo === "c" && conv.linha.candidaturaId ? Candidatura.findByPk(conv.linha.candidaturaId).then((c) => (c ? Vaga.findByPk(c.vagaId) : null)) : null,
   ]);
   const bloqueio = conv.tipo === "d" ? (bloqueioD.euBloqueei ? "eu" : bloqueioD.meBloqueou ? "outra" : null) : pref?.bloqueadaEm ? "eu" : prefOutro?.bloqueadaEm ? "outra" : null;
 
@@ -449,7 +449,8 @@ export async function apagarMensagem(conv, quem, mensagemId) {
 
 /** Abre (ou reaproveita) a conversa com outra candidata. Nova conversa vira solicitação, a menos que ela siga você. */
 export async function abrirComCandidata(quem, outraId) {
-  if (quem.tipo !== "usuaria") return { status: 403, falha: ["Empresas conversam com candidatas pelas candidaturas."] };
+  if (quem.tipo === "empresa") return abrirDaEmpresa(quem, outraId);
+  if (quem.tipo !== "usuaria") return { status: 403, falha: ["Conta sem acesso às mensagens."] };
   if (!outraId || !(await Usuaria.findByPk(outraId))) return { status: 404, falha: ["Integrante não encontrada."] };
   if (outraId === quem.id) return { status: 400, falha: ["Você não pode conversar com você mesma."] };
   const [usuariaA, usuariaB] = [Math.min(quem.id, outraId), Math.max(quem.id, outraId)];
@@ -472,6 +473,20 @@ export async function abrirComCandidata(quem, outraId) {
     const c = await ConversaDireta.findOne({ where: { usuariaA, usuariaB } });
     return { conversa: { ref: `d${c.id}`, id: c.id } };
   }
+}
+
+/**
+ * Empresa abre (ou reaproveita) a conversa com uma candidata.
+ * Reaproveita a conversa mais recente entre as duas; se não houver, cria uma sem candidatura.
+ * Só vale para candidatas com perfil público e conta ativa.
+ */
+async function abrirDaEmpresa(quem, usuariaId) {
+  const conta = usuariaId && (await Usuaria.findByPk(usuariaId));
+  if (!conta || conta.suspensaEm || (await perfisOcultos()).has(usuariaId)) return { status: 404, falha: ["Candidata não encontrada."] };
+  const existente = await Conversa.findOne({ where: { empresaId: quem.id, usuariaId }, order: [["atualizadaEm", "DESC"]] });
+  if (existente) return { conversa: { ref: `c${existente.id}`, id: existente.id } };
+  const c = await Conversa.create({ empresaId: quem.id, usuariaId, candidaturaId: null });
+  return { conversa: { ref: `c${c.id}`, id: c.id }, criada: true };
 }
 
 /* ------------------------------------------------------------------ solicitações e gerenciamento */

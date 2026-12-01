@@ -339,9 +339,16 @@ export function JanelaPublicacao({ autor, comoEmpresa = false, existente, tipoIn
 }
 
 /** Linha "O que está acontecendo?" do topo do feed (como no X), que abre a janela de publicação. */
-function Compositor({ autor, comoEmpresa = false, modelos, aoPublicar }) {
+function Compositor({ autor, comoEmpresa = false, modelos, aoPublicar, pedidoAbrir = 0 }) {
   const [aberto, setAberto] = useState(null)
   const [publicado, setPublicado] = useState(false)
+
+  // Atalho externo (ex.: o "Publicar" dos stories) abre a janela de publicação.
+  const [ultimoPedido, setUltimoPedido] = useState(pedidoAbrir)
+  if (ultimoPedido !== pedidoAbrir) {
+    setUltimoPedido(pedidoAbrir)
+    setAberto({})
+  }
 
   useEffect(() => {
     if (!publicado) return undefined

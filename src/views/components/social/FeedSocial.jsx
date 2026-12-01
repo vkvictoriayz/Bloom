@@ -10,7 +10,10 @@ import { Vazio, VazioDescricao, VazioIcone, VazioTitulo } from '../ui/Vazio'
 import CartaoPost from './CartaoPost'
 import CartaoVagaFeed from './CartaoVagaFeed'
 import Compositor from './Compositor'
-import { FaixaEmAlta, FaixaPerfis } from './LateralSocial'
+import { FaixaEmAlta } from './LateralSocial'
+import Stories from './Stories'
+import AbasDeslizantes from '../movimento/AbasDeslizantes'
+import FeixeBorda from '../movimento/FeixeBorda'
 import { MODELOS_CANDIDATA, MODELOS_EMPRESA } from '../../data/modelosPublicacao'
 import { TIPOS } from '../../services/comunidade'
 import { lerFeedSocial } from '../../services/social'
@@ -81,6 +84,7 @@ function FeedSocial({ visao, autor }) {
   const [carregandoMais, setCarregandoMais] = useState(false)
   const [erro, setErro] = useState('')
   const [novas, setNovas] = useState(0)
+  const [pedidoAbrir, setPedidoAbrir] = useState(0)
   const topo = useRef(null)
   const fim = useRef(null)
 
@@ -173,11 +177,11 @@ function FeedSocial({ visao, autor }) {
   const filtrando = aba !== 'todas' || Boolean(tipo)
 
   return (
-    <div ref={topo} className="scroll-mt-20 overflow-clip rounded-[1.75rem] border border-rosa/10 bg-white/85 shadow-[0_24px_60px_-40px_rgba(94,26,50,0.45)] backdrop-blur-xl">
+    <div ref={topo} className="relative scroll-mt-20 overflow-clip rounded-[1.75rem] border border-rosa/10 bg-white/90 shadow-[0_24px_60px_-40px_rgba(94,26,50,0.45)] backdrop-blur-xl max-sm:-mx-4 max-sm:rounded-none max-sm:border-x-0">
       {/* Cabeçalho fixo com abas */}
-      <div className="sticky top-16 z-20 border-b border-rosa/10 bg-white/80 backdrop-blur-xl">
+      <div className="sticky top-16 z-20 border-b border-rosa/10 bg-white/75 backdrop-blur-2xl backdrop-saturate-150">
         <div className="flex items-center justify-between gap-3 px-4 pt-3.5 sm:px-5">
-          <h1 className="flex items-center gap-2 font-display text-xl leading-none whitespace-nowrap text-vinho-escuro sm:text-[1.45rem]">
+          <h1 className="flex items-center gap-2 text-xl leading-none font-extrabold tracking-tight whitespace-nowrap text-tinta sm:text-[1.3rem]">
             <Borboleta tamanho={22} className="text-rosa" /> Página inicial
           </h1>
           {aba !== 'vagas' && (
@@ -202,39 +206,18 @@ function FeedSocial({ visao, autor }) {
             </label>
           )}
         </div>
-        <div role="tablist" aria-label="O que mostrar no feed" className="mt-2 flex">
-          {ABAS[visao].map((a) => {
-            const ativa = aba === a.id
-            return (
-              <button
-                key={a.id}
-                type="button"
-                role="tab"
-                aria-selected={ativa}
-                onClick={() => trocarAba(a.id)}
-                className={cn('relative flex-1 py-3 text-sm font-semibold transition-colors duration-300 hover:bg-blush/40', ativa ? 'text-vinho-escuro' : 'text-suave hover:text-tinta-2')}
-              >
-                {a.rotulo}
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    'absolute bottom-0 left-1/2 h-[3px] -translate-x-1/2 rounded-full bg-[linear-gradient(90deg,var(--color-rosa),var(--color-vinho))] transition-[width,opacity] duration-500 ease-(--ease-bloom)',
-                    ativa ? 'w-14 opacity-100' : 'w-0 opacity-0'
-                  )}
-                />
-              </button>
-            )
-          })}
-        </div>
+        <AbasDeslizantes rotulo="O que mostrar no feed" abas={ABAS[visao]} ativa={aba} aoTrocar={trocarAba} className="mt-2" />
       </div>
+
+      {/* Stories no estilo do Instagram: o atalho para publicar e os perfis para conhecer */}
+      <Stories visao={visao} autor={autor} aoPublicar={() => setPedidoAbrir((n) => n + 1)} />
 
       <div className="border-b border-rosa/10">
-        <Compositor autor={autor} comoEmpresa={empresa} modelos={empresa ? MODELOS_EMPRESA : MODELOS_CANDIDATA} aoPublicar={aoPublicar} />
+        <Compositor autor={autor} comoEmpresa={empresa} modelos={empresa ? MODELOS_EMPRESA : MODELOS_CANDIDATA} aoPublicar={aoPublicar} pedidoAbrir={pedidoAbrir} />
       </div>
 
-      {/* No celular e no tablet, a lateral vira faixas no topo do feed */}
+      {/* No celular e no tablet, o "Em alta" da lateral vira uma faixa no topo do feed */}
       <div className="lg:hidden">
-        <FaixaPerfis visao={visao} />
         <FaixaEmAlta visao={visao} />
       </div>
 
@@ -243,8 +226,9 @@ function FeedSocial({ visao, autor }) {
           <button
             type="button"
             onClick={verNovas}
-            className="mt-3 inline-flex h-fit animate-[surgir_.35s_var(--ease-bloom)_both] items-center gap-2 rounded-full bg-[linear-gradient(120deg,var(--color-rosa),var(--color-vinho))] px-4 py-2 text-sm font-semibold text-white shadow-[0_14px_30px_-14px_rgba(94,26,50,0.9)] transition-transform hover:-translate-y-0.5"
+            className="relative mt-3 inline-flex h-fit animate-[surgir_.35s_var(--ease-bloom)_both] items-center gap-2 rounded-full bg-[linear-gradient(120deg,var(--color-rosa),var(--color-vinho))] px-4 py-2 text-sm font-semibold text-white shadow-[0_14px_30px_-14px_rgba(94,26,50,0.9)] transition-transform hover:-translate-y-0.5"
           >
+            <FeixeBorda raio={999} tamanho={60} duracao={3} de="#ffffff" ate="#f2c9d5" />
             <Icone nome="seta" tamanho={15} className="-rotate-90" />
             {novas === 1 ? '1 publicação nova' : `${novas} publicações novas`}
           </button>

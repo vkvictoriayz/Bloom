@@ -5,6 +5,8 @@ import Icone from '../Icone'
 import { Borboleta } from '../Logo'
 import Avatar from '../comunidade/Avatar'
 import Esqueleto from '../ui/Esqueleto'
+import AvataresEmpilhados from '../movimento/AvataresEmpilhados'
+import CartaoBrilho from '../movimento/CartaoBrilho'
 import { definirSeguindo, lerPerfis } from '../../services/comunidade'
 import { listarTalentos } from '../../services/empresa'
 import { lerEmAltaSocial, linkDoAssunto } from '../../services/social'
@@ -81,7 +83,7 @@ function BotaoSeguirCompacto({ pessoa, visao, aoAlternar }) {
         'h-8 shrink-0 rounded-full px-3.5 text-xs font-bold transition-[background-color,color,border-color,box-shadow] duration-300',
         pessoa.seguindo
           ? 'border border-rosa/25 bg-white text-vinho-escuro hover:border-erro/40 hover:text-erro'
-          : 'bg-vinho-escuro text-white shadow-[0_8px_18px_-10px_rgba(94,26,50,0.9)] hover:bg-rosa'
+          : 'bg-tinta text-white hover:bg-vinho active:scale-95'
       )}
     >
       {pessoa.seguindo ? 'Seguindo' : 'Seguir'}
@@ -91,17 +93,18 @@ function BotaoSeguirCompacto({ pessoa, visao, aoAlternar }) {
 
 /* ------------------------------------------------------------------ lateral (computador) */
 
-const caixa = 'overflow-hidden rounded-3xl border border-rosa/10 bg-white/80 shadow-[0_18px_40px_-32px_rgba(94,26,50,0.5)] backdrop-blur'
+const caixa = 'overflow-hidden rounded-3xl border border-rosa/10 bg-[linear-gradient(180deg,rgba(255,255,255,0.92),rgba(251,243,245,0.9))] shadow-[0_18px_40px_-32px_rgba(94,26,50,0.5)] backdrop-blur'
 
 function EmAlta({ visao }) {
   const assuntos = useEmAlta()
   return (
-    <section aria-labelledby="titulo-em-alta" className={caixa}>
+    <CartaoBrilho duracao={12} className="rounded-3xl shadow-[0_18px_40px_-32px_rgba(94,26,50,0.5)]" conteudoClassName="rounded-[calc(1.5rem-1.5px)]">
+    <section aria-labelledby="titulo-em-alta">
       <header className="relative overflow-hidden px-5 pt-5 pb-3">
         <Borboleta tamanho={90} className="pointer-events-none absolute -top-3 -right-4 rotate-[14deg] text-rosa/[0.08]" />
         <p className="sobretitulo">Na Bloom agora</p>
-        <h2 id="titulo-em-alta" className="mt-1 font-display text-[1.35rem] leading-tight text-vinho-escuro">
-          Em alta
+        <h2 id="titulo-em-alta" className="mt-1 text-xl leading-tight font-extrabold tracking-tight text-tinta">
+          O que está acontecendo
         </h2>
       </header>
       {assuntos === null ? (
@@ -136,6 +139,7 @@ function EmAlta({ visao }) {
         </ol>
       )}
     </section>
+    </CartaoBrilho>
   )
 }
 
@@ -144,11 +148,14 @@ export function PerfisParaConhecer({ visao, excluir }) {
   if (pessoas !== null && pessoas.length === 0) return null
   return (
     <section aria-labelledby="titulo-perfis" className={caixa}>
-      <header className="px-5 pt-5 pb-3">
-        <p className="sobretitulo">{visao === 'empresa' ? 'Talentos' : 'Sugestões'}</p>
-        <h2 id="titulo-perfis" className="mt-1 font-display text-[1.35rem] leading-tight text-vinho-escuro">
-          Perfis para conhecer
-        </h2>
+      <header className="flex items-end justify-between gap-3 px-5 pt-5 pb-3">
+        <div className="min-w-0">
+          <p className="sobretitulo">{visao === 'empresa' ? 'Talentos' : 'Sugestões'}</p>
+          <h2 id="titulo-perfis" className="mt-1 text-xl leading-tight font-extrabold tracking-tight text-tinta">
+            {visao === 'empresa' ? 'Talentos para conhecer' : 'Quem seguir'}
+          </h2>
+        </div>
+        {pessoas?.length > 1 && <AvataresEmpilhados pessoas={pessoas.slice(0, 4).map((p) => ({ id: p.id, nome: p.nome, foto: p.foto, to: linkPessoa(p, visao) }))} className="mb-0.5 shrink-0" />}
       </header>
       {pessoas === null ? (
         <div className="flex flex-col gap-3 px-5 pb-5">

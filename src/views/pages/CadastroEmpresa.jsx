@@ -85,7 +85,7 @@ function CadastroEmpresa() {
 
   const [cnpj, setCnpj] = useState('')
   const [consulta, setConsulta] = useState({ tipo: 'ocioso' })
-  // Vindo do Google/GitHub: nome da pessoa responsável e e-mail já preenchidos, sem senha para criar.
+  // Vindo do Google: nome da pessoa responsável e e-mail já preenchidos, sem senha para criar.
   const [social] = useState(lerPreCadastro)
   const [dados, setDados] = useState(() => (social ? { ...INICIAL, responsavelNome: social.nome, email: social.email } : INICIAL))
   useEffect(() => {

@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom'
 
 import Icone from './Icone'
 import Logo, { Borboleta } from './Logo'
+import { BotaoTema } from './ui/AlternarTema'
 import TextoDesfocado from './movimento/TextoDesfocado'
 import { cn } from '../lib/cn'
 
@@ -112,9 +113,12 @@ function TelaAcesso({ titulo, subtitulo, etiqueta, aoEnviar, children, rodape, s
         <Link to="/" className="rounded-sm" title="Voltar para a página inicial">
           <Logo />
         </Link>
-        <Link to="/" className="inline-flex items-center gap-1 rounded-full px-3 py-2 text-sm font-medium text-tinta-2 transition-colors hover:text-vinho-escuro lg:hidden">
-          <Icone nome="voltar" tamanho={16} /> Início
-        </Link>
+        <div className="flex items-center gap-1">
+          <Link to="/" className="inline-flex items-center gap-1 rounded-full px-3 py-2 text-sm font-medium text-tinta-2 transition-colors hover:text-vinho-escuro lg:hidden">
+            <Icone nome="voltar" tamanho={16} /> Início
+          </Link>
+          <BotaoTema />
+        </div>
       </header>
 
       <div className="px-6 pb-16 sm:px-12">

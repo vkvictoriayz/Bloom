@@ -115,7 +115,7 @@ export const PROVEDORES = {
 // Usado pelo cadastro: valida o token de pré-cadastro emitido no retorno do provedor.
 export function lerPreCadastro(token, tipo) {
   const p = verificarToken(String(token ?? ""), process.env.JWT_SECRET);
-  if (!p || p.uso !== "oauth_cadastro" || p.conta !== tipo || !PROVEDORES[p.provedor]) return null;
+  if (!p || p.uso !== "oauth_cadastro" || p.conta !== tipo || !PROVEDORES[p.provedor] || (tipo === "empresa" && p.provedor !== "google")) return null;
   return p;
 }
 
