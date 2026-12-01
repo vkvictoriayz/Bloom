@@ -22,6 +22,9 @@ export function servicoEmail() {
   return null;
 }
 
+// Tira espaços e aspas que costumam vir junto ao colar no .env (a senha de app do Gmail vem com espaços).
+const limpar = (v) => String(v ?? "").trim().replace(/^["']|["']$/g, "");
+
 const remetente = () => process.env.EMAIL_REMETENTE || `Bloom <${process.env.SMTP_USUARIO}>`;
 
 /** Envia e devolve true/false. Com { lancar: true }, propaga o erro (usado pelo comando de teste). */
@@ -40,7 +43,7 @@ export async function enviarEmail({ para, assunto, html, texto }, { lancar = fal
   try {
     if (smtpConfigurado()) {
       await enviarPorSmtp(
-        { host: process.env.SMTP_HOST, porta: process.env.SMTP_PORT, usuario: process.env.SMTP_USUARIO, senha: process.env.SMTP_SENHA, de: remetente() },
+        { host: process.env.SMTP_HOST, porta: process.env.SMTP_PORT, usuario: limpar(process.env.SMTP_USUARIO), senha: limpar(process.env.SMTP_SENHA).replace(/\s+/g, ""), de: remetente() },
         corpo
       );
       return true;
