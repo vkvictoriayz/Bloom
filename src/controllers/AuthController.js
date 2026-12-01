@@ -298,7 +298,7 @@ export async function enviarLinkRedefinicao(tipo, conta) {
     expiraEm: new Date(Date.now() + VALIDADE_REDEFINICAO),
   });
 
-  const base = (process.env.FRONTEND_URL ?? "http://localhost:3006").replace(/\/$/, "");
+  const base = (process.env.FRONTEND_URL || process.env.APP_URL || "http://localhost:3006").replace(/\/$/, "");
   const link = `${base}/redefinir-senha?token=${token}`;
   return enviarEmail({
     para: conta.email,
@@ -369,7 +369,7 @@ async function enviarConfirmacaoEmail(tipo, conta) {
       tokenHash: hashToken(token),
       expiraEm: new Date(Date.now() + VALIDADE_CONFIRMACAO),
     });
-    const base = (process.env.FRONTEND_URL ?? "http://localhost:3006").replace(/\/$/, "");
+    const base = (process.env.FRONTEND_URL || process.env.APP_URL || "http://localhost:3006").replace(/\/$/, "");
     const link = `${base}/confirmar-email?token=${token}`;
     return await enviarEmail({
       para: conta.email,

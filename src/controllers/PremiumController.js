@@ -35,7 +35,7 @@ function planoJson(p) {
   return { codigo: p.codigo, nome: p.nome, tipo: p.tipo, preco: Number(p.preco), rotuloPreco: p.rotuloPreco, beneficios: p.beneficios ?? [] };
 }
 
-const voltarPara = (tipo, extra) => `${(process.env.FRONTEND_URL ?? "http://localhost:3006").replace(/\/$/, "")}/${tipo === "empresa" ? "empresa" : "candidata"}/premium?retorno=${extra}`;
+const voltarPara = (tipo, extra) => `${(process.env.FRONTEND_URL || process.env.APP_URL || "http://localhost:3006").replace(/\/$/, "")}/${tipo === "empresa" ? "empresa" : "candidata"}/premium?retorno=${extra}`;
 
 async function registrarPagamento({ idExterno, status, valor, pagoEm, tipoConta, contaId, planoId, assinaturaId = null, campanhaId = null }) {
   const existente = await Pagamento.findOne({ where: { idExterno: String(idExterno) } });

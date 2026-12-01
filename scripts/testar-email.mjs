@@ -27,7 +27,7 @@ Para usar o Gmail (gratuito, envia para qualquer endereço):
 
 console.log(`Enviando um e-mail de teste para ${para} via ${servico}…`);
 try {
-  const base = (process.env.FRONTEND_URL ?? "http://localhost:3006").replace(/\/$/, "");
+  const base = (process.env.FRONTEND_URL || process.env.APP_URL || "http://localhost:3006").replace(/\/$/, "");
   await enviarEmail(
     {
       para,
