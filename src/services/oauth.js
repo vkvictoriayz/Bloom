@@ -21,6 +21,9 @@ export const ContaOauth = sequelize.define(
   { tableName: "CONTA_OAUTH", freezeTableName: true, timestamps: false }
 );
 
+// Lê uma credencial do .env sem os espaços/aspas que costumam vir junto ao colar.
+const chave = (nome) => String(process.env[nome] ?? "").trim().replace(/^["']|["']$/g, "").trim();
+
 const TEMPO_LIMITE = 8000;
 
 // Endereços dos provedores. Só os testes automatizados mudam estes valores (para um provedor simulado local).
@@ -44,10 +47,10 @@ export const urlRetorno = (base, provedor) => `${base}/api/auth/oauth/${provedor
 export const PROVEDORES = {
   google: {
     nome: "Google",
-    configurado: () => Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET),
+    configurado: () => Boolean(chave("GOOGLE_CLIENT_ID") && chave("GOOGLE_CLIENT_SECRET")),
     urlAutorizacao: (state, base) =>
       `${URL.googleAutorizar}?${new URLSearchParams({
-        client_id: process.env.GOOGLE_CLIENT_ID,
+        client_id: chave("GOOGLE_CLIENT_ID"),
         redirect_uri: urlRetorno(base, "google"),
         response_type: "code",
         scope: "openid email profile",
@@ -60,8 +63,8 @@ export const PROVEDORES = {
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
         body: new URLSearchParams({
           code,
-          client_id: process.env.GOOGLE_CLIENT_ID,
-          client_secret: process.env.GOOGLE_CLIENT_SECRET,
+          client_id: chave("GOOGLE_CLIENT_ID"),
+          client_secret: chave("GOOGLE_CLIENT_SECRET"),
           redirect_uri: urlRetorno(base, "google"),
           grant_type: "authorization_code",
         }),
@@ -72,10 +75,10 @@ export const PROVEDORES = {
   },
   github: {
     nome: "GitHub",
-    configurado: () => Boolean(process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET),
+    configurado: () => Boolean(chave("GITHUB_CLIENT_ID") && chave("GITHUB_CLIENT_SECRET")),
     urlAutorizacao: (state, base) =>
       `${URL.githubAutorizar}?${new URLSearchParams({
-        client_id: process.env.GITHUB_CLIENT_ID,
+        client_id: chave("GITHUB_CLIENT_ID"),
         redirect_uri: urlRetorno(base, "github"),
         scope: "read:user user:email",
         state,
@@ -86,8 +89,8 @@ export const PROVEDORES = {
         method: "POST",
         headers: { Accept: "application/json", "Content-Type": "application/json" },
         body: JSON.stringify({
-          client_id: process.env.GITHUB_CLIENT_ID,
-          client_secret: process.env.GITHUB_CLIENT_SECRET,
+          client_id: chave("GITHUB_CLIENT_ID"),
+          client_secret: chave("GITHUB_CLIENT_SECRET"),
           code,
           redirect_uri: urlRetorno(base, "github"),
         }),
