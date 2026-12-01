@@ -129,6 +129,9 @@ function Talento() {
                 <Icone nome="email" tamanho={15} /> {talento.email}
               </a>
             )}
+            <Botao as={Link} to={`/empresa/portfolio/${id}`} variante="secundario" tamanho="sm" className="mt-5 w-full">
+              <Icone nome="pasta" tamanho={15} /> Ver portfólio de projetos
+            </Botao>
             <p className="mt-6 border-t border-linha pt-4 text-xs text-suave">
               {talento.email
                 ? 'A profissional escolheu mostrar o e-mail às empresas. O telefone nunca é exibido.'

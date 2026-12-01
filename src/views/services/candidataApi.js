@@ -1,7 +1,7 @@
 import { api } from './api.js'
 import { obterSessao } from './auth.js'
 import { lerPerfil, perfilVazio, salvarPerfil } from './perfil'
-import { gravarJSON, lerLista } from './armazenamento'
+import { gravarJSON } from './armazenamento'
 import { CHAVE_SALVAS, EVENTO_SALVAS } from './salvas'
 
 function chamar(caminho, opcoes = {}) {
@@ -77,14 +77,7 @@ async function sincronizar(usuario) {
     guardarNoCache(usuario, perfil)
   }
 
-  const doServidor = vagas.map((id) => `b${id}`)
-  const locaisReais = lerLista(CHAVE_SALVAS).map(String).filter((id) => /^b\d+$/.test(id) && !doServidor.includes(id))
-  for (const id of locaisReais) {
-    try {
-      await salvarVagaServidor(id)
-      doServidor.push(id)
-    } catch {
-    }
-  }
-  gravarJSON(CHAVE_SALVAS, doServidor, EVENTO_SALVAS)
+  // O servidor é a fonte da verdade das vagas salvas. O que estiver só neste navegador não é enviado:
+  // pode ser de outra conta que usou o mesmo computador.
+  gravarJSON(CHAVE_SALVAS, vagas.map((id) => `b${id}`), EVENTO_SALVAS)
 }

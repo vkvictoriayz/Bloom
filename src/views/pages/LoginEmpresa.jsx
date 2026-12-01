@@ -61,6 +61,7 @@ function LoginEmpresa() {
         </>
       }
     >
+      {new URLSearchParams(location.search).get('sessao') === 'expirada' && !mensagem && <Aviso tipo="info">Sua sessão expirou. Entre de novo para continuar.</Aviso>}
       <AcessoSocial tipo="empresa" />
 
       <Campo rotulo="E-mail corporativo" rotuloOculto erro={erros.email}>

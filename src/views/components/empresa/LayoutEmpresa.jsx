@@ -16,6 +16,7 @@ const CONFIG = {
       itens: [
         { rotulo: 'Feed', para: '/empresa/feed', icone: 'inicio' },
         { rotulo: 'Explorar talentos', para: '/empresa/explorar', icone: 'busca', tambem: ['/empresa/talentos'] },
+        { rotulo: 'Projetos', para: '/empresa/projetos', icone: 'pasta', tambem: ['/empresa/projetos/', '/empresa/portfolio/'] },
         { rotulo: 'Perfil da empresa', para: '/empresa/perfil', icone: 'predio' },
       ],
     },

@@ -423,7 +423,7 @@ export async function enviar(conv, quem, body) {
       contaId: conv.outro.id,
       tipo: "mensagem",
       texto: solicitacao ? `${nome} quer te enviar uma mensagem` : lida.publicacao && !lida.texto ? `${nome} compartilhou uma publicação com você` : `Nova mensagem de ${nome}`,
-      link: solicitacao ? "/candidata/mensagens?caixa=solicitacoes" : rotaConversa(conv.outro, conv.ref),
+      link: solicitacao ? "/candidata/mensagens?aba=solicitacoes" : rotaConversa(conv.outro, conv.ref),
       chave: solicitacao ? `solicitacao-${conv.ref}` : conv.tipo === "d" ? `direta-${conv.id}` : `conversa-${conv.id}`,
     });
   }

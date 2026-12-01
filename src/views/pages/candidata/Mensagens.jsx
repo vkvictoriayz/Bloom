@@ -14,6 +14,7 @@ import { useSessao } from '../../hooks/useSessao'
 import { lerPerfis, tempoRelativo } from '../../services/comunidade'
 import { abrirComCandidata, listarConversasDirect, ouvirTempoReal } from '../../services/direct'
 import { listarCandidaturasEmpresa } from '../../services/empresa'
+import { listarCandidaturasServidor } from '../../services/vagasApi'
 import { abrirConversa } from '../../services/recursos'
 import { cn } from '../../lib/cn'
 
@@ -49,8 +50,17 @@ function NovaMensagem({ empresa, base, aoFechar }) {
             .map((c) => ({ chave: `c${c.id}`, candidaturaId: c.id, nome: c.candidata.nome, foto: c.candidata.foto, detalhe: `${c.vaga.titulo} · ${c.status}` }))
           if (ativo) setLista(itens)
         } else {
-          const r = await lerPerfis({ busca: busca.trim() })
-          if (ativo) setLista(r.perfis.slice(0, 20).map((p) => ({ chave: `u${p.id}`, id: p.id, nome: p.nome, foto: p.foto, detalhe: p.area || 'Integrante da Bloom', seguindo: p.seguindo })))
+          // Candidatas falam com empresas pelas candidaturas; com integrantes, pelo perfil.
+          const alvo = busca.trim().toLowerCase()
+          const [r, candidaturas] = await Promise.all([lerPerfis({ busca: busca.trim() }), listarCandidaturasServidor().catch(() => [])])
+          const vistas = new Set()
+          const empresas = candidaturas
+            .filter((c) => c.dadosEmpresa && (!alvo || `${c.empresa} ${c.cargo}`.toLowerCase().includes(alvo)))
+            .filter((c) => !vistas.has(c.idServidor) && vistas.add(c.idServidor))
+            .slice(0, 20)
+            .map((c) => ({ chave: `c${c.idServidor}`, candidaturaId: c.idServidor, nome: c.empresa, foto: c.dadosEmpresa.logo || c.dadosEmpresa.foto, detalhe: c.cargo, empresa: true }))
+          const pessoas = r.perfis.slice(0, 20).map((p) => ({ chave: `u${p.id}`, id: p.id, nome: p.nome, foto: p.foto, detalhe: p.area || 'Integrante da Bloom', seguindo: p.seguindo }))
+          if (ativo) setLista([...empresas, ...pessoas])
         }
       } catch (e) {
         if (ativo) setErro(e.message)
@@ -68,10 +78,10 @@ function NovaMensagem({ empresa, base, aoFechar }) {
     try {
       if (item.candidaturaId) {
         const r = await abrirConversa(item.candidaturaId)
-        navigate(`${base}/c${r.conversa.id}`)
+        navigate(`${base}/c${r.conversa.id}${empresa ? '' : '?aba=empresas'}`)
       } else {
         const r = await abrirComCandidata(item.id)
-        navigate(`${base}/${r.conversa.ref}`)
+        navigate(`${base}/${r.conversa.ref}?aba=candidatas`)
       }
       aoFechar()
     } catch (e) {
@@ -93,11 +103,11 @@ function NovaMensagem({ empresa, base, aoFechar }) {
         </header>
         <label className="flex items-center gap-3 border-b border-rosa/10 px-4 py-2.5">
           <span className="font-semibold text-tinta">Para:</span>
-          <input ref={campo} value={busca} onChange={(e) => setBusca(e.target.value)} placeholder={empresa ? 'Buscar candidata ou vaga…' : 'Pesquisar…'} className="h-9 flex-1 border-0 bg-transparent text-sm focus:ring-0 focus:outline-none" />
+          <input ref={campo} value={busca} onChange={(e) => setBusca(e.target.value)} placeholder={empresa ? 'Buscar candidata ou vaga…' : 'Buscar empresa, vaga ou integrante…'} className="h-9 flex-1 border-0 bg-transparent text-sm focus:ring-0 focus:outline-none" />
         </label>
         {erro && <Aviso tipo="erro" className="m-3">{erro}</Aviso>}
         <ul className="min-h-0 flex-1 overflow-y-auto py-2">
-          <li className="px-4 pt-1 pb-2 text-xs font-bold text-tinta-2">{empresa ? 'Candidatas das suas vagas' : busca ? 'Resultados' : 'Sugestões'}</li>
+          {empresa && <li className="px-4 pt-1 pb-2 text-xs font-bold text-tinta-2">Candidatas das suas vagas</li>}
           {lista === null ? (
             [0, 1, 2].map((i) => (
               <li key={i} className="flex items-center gap-3 px-4 py-2">
@@ -106,12 +116,18 @@ function NovaMensagem({ empresa, base, aoFechar }) {
               </li>
             ))
           ) : lista.length === 0 ? (
-            <li className="px-4 py-3 text-sm text-suave">{empresa ? 'Nenhuma candidatura encontrada.' : 'Nenhuma conta encontrada.'}</li>
+            <li className="px-4 py-3 text-sm text-suave">{empresa ? 'Nenhuma candidatura encontrada.' : 'Nenhuma empresa ou integrante encontrada.'}</li>
           ) : (
-            lista.map((item) => (
+            lista.map((item, i) => (
               <li key={item.chave}>
+                {!empresa && (i === 0 || lista[i - 1].empresa !== item.empresa) && (
+                  <p className="flex items-center gap-1.5 px-4 pt-3 pb-1.5 text-xs font-bold text-tinta-2">
+                    <Icone nome={item.empresa ? 'predio' : 'grupo'} tamanho={13} className="text-rosa" />
+                    {item.empresa ? 'Empresas das suas candidaturas' : busca ? 'Integrantes' : 'Sugestões de integrantes'}
+                  </p>
+                )}
                 <button type="button" onClick={() => abrir(item)} disabled={Boolean(abrindo)} className="flex w-full items-center gap-3 px-4 py-2 text-left transition-colors hover:bg-blush/40 disabled:opacity-60">
-                  <Avatar nome={item.nome} foto={item.foto} tamanho="md" />
+                  <Avatar nome={item.nome} foto={item.foto} tamanho="md" className={item.empresa ? 'rounded-xl' : undefined} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-semibold text-tinta">{item.nome}</span>
                     <span className="block truncate text-xs text-suave">{item.detalhe}</span>
@@ -122,7 +138,7 @@ function NovaMensagem({ empresa, base, aoFechar }) {
             ))
           )}
         </ul>
-        {!empresa && <p className="border-t border-rosa/10 px-4 py-2.5 text-[11px] text-suave">Quem não segue você recebe sua mensagem como solicitação e decide se aceita.</p>}
+        {!empresa && <p className="border-t border-rosa/10 px-4 py-2.5 text-[11px] text-suave">Você conversa com as empresas das vagas em que se candidatou. Integrantes que não seguem você recebem sua mensagem como solicitação.</p>}
       </div>
     </div>,
     document.body
@@ -131,13 +147,13 @@ function NovaMensagem({ empresa, base, aoFechar }) {
 
 /* ------------------------------------------------------------------ lista */
 
-function ItemConversa({ c, ativa, base, digitando }) {
+function ItemConversa({ c, ativa, base, sufixo = '', digitando }) {
   const tema = temaPorId(c.tema)
   const naoLida = c.naoLidas > 0
   return (
     <li>
       <Link
-        to={`${base}/${c.ref}`}
+        to={`${base}/${c.ref}${sufixo}`}
         aria-current={ativa ? 'page' : undefined}
         className={cn('group relative flex items-center gap-3 rounded-2xl px-3 py-2.5 transition-colors', ativa ? 'bg-blush/70' : 'hover:bg-blush/35')}
       >
@@ -174,15 +190,44 @@ function ItemConversa({ c, ativa, base, digitando }) {
 
 /* ------------------------------------------------------------------ página */
 
+// Abas da candidata: conversas com outras integrantes, com empresas e solicitações (pedidos ainda não aceitos).
+const ABAS_MENSAGENS = [
+  { id: 'candidatas', rotulo: 'Candidatas', icone: 'grupo', tipo: 'candidatas' },
+  { id: 'empresas', rotulo: 'Empresas', icone: 'predio', tipo: 'empresa' },
+  { id: 'solicitacoes', rotulo: 'Solicitações', icone: 'email' },
+]
+
+const DESCRICAO_ABA = {
+  candidatas: 'Conversas com outras integrantes da Bloom.',
+  empresas: 'Conversas com as empresas das suas candidaturas.',
+  solicitacoes: 'Mensagens de quem ainda não tem conversa aceita com você. Ninguém sabe que você viu até você aceitar.',
+}
+
+const VAZIO_ABA = {
+  candidatas: 'Nenhuma conversa com outras integrantes ainda.',
+  empresas: 'Quando uma empresa falar com você sobre uma candidatura, a conversa aparece aqui.',
+  solicitacoes: 'Nenhuma solicitação de mensagem.',
+}
+
+/** Aba aberta: a do endereço (?aba=), o formato antigo (?caixa=solicitacoes) ou deduzida da conversa aberta. */
+function abaInicial(parametros, ref) {
+  const pedida = parametros.get('aba')
+  if (ABAS_MENSAGENS.some((a) => a.id === pedida)) return pedida
+  if (parametros.get('caixa') === 'solicitacoes') return 'solicitacoes'
+  return ref?.startsWith('c') ? 'empresas' : 'candidatas'
+}
+
 export function Mensagens({ base = '/candidata/mensagens' }) {
   const { id } = useParams()
   const ref = ehRef(id) ? id : null
   const navigate = useNavigate()
   const [parametros, setParametros] = useSearchParams()
   const empresa = base.startsWith('/empresa')
-  const caixa = !empresa && parametros.get('caixa') === 'solicitacoes' ? 'solicitacoes' : 'principal'
+  const aba = empresa ? 'candidatas' : abaInicial(parametros, ref)
+  const sufixo = empresa ? '' : `?aba=${aba}`
   const sessao = useSessao()
-  const [dados, setDados] = useState({ conversas: null, solicitacoes: 0 })
+  // "principal" traz as conversas aceitas (candidatas + empresas); "pedidos" é a caixa de solicitações.
+  const [dados, setDados] = useState({ principal: null, pedidos: null, solicitacoes: 0 })
   const [erro, setErro] = useState('')
   const [busca, setBusca] = useState('')
   const [nova, setNova] = useState(false)
@@ -192,18 +237,18 @@ export function Mensagens({ base = '/candidata/mensagens' }) {
     document.title = 'Mensagens · BLOOM'
   }, [])
 
+  const verPedidos = aba === 'solicitacoes'
   const recarregar = useCallback(async () => {
     try {
-      const r = await listarConversasDirect(caixa)
-      setDados({ conversas: r.conversas, solicitacoes: r.solicitacoes })
+      const [principal, pedidos] = await Promise.all([listarConversasDirect('principal'), verPedidos ? listarConversasDirect('solicitacoes') : null])
+      setDados((d) => ({ principal: principal.conversas, pedidos: pedidos ? pedidos.conversas : d.pedidos, solicitacoes: pedidos ? pedidos.conversas.length : principal.solicitacoes }))
       setErro('')
     } catch (e) {
       setErro(e.message)
     }
-  }, [caixa])
+  }, [verPedidos])
 
   useEffect(() => {
-    setDados((d) => ({ ...d, conversas: null }))
     recarregar()
   }, [recarregar])
 
@@ -218,12 +263,11 @@ export function Mensagens({ base = '/candidata/mensagens' }) {
     () =>
       ouvirTempoReal(['mensagem', 'lida', 'conversa', 'apagada', 'presenca', 'digitando'], (d, tipo) => {
         if (tipo === 'presenca') {
-          setDados((x) => ({
-            ...x,
-            conversas: x.conversas?.map((c) =>
+          const atualizar = (lista) =>
+            lista?.map((c) =>
               c.participante.tipo === d.conta.tipo && c.participante.id === d.conta.id ? { ...c, presenca: d.oculta ? { visivel: false } : { visivel: true, online: d.online, ultimoAcesso: d.ultimoAcesso } } : c
-            ),
-          }))
+            )
+          setDados((x) => ({ ...x, principal: atualizar(x.principal), pedidos: atualizar(x.pedidos) }))
           return
         }
         if (tipo === 'digitando') {
@@ -237,13 +281,29 @@ export function Mensagens({ base = '/candidata/mensagens' }) {
     [recarregarLogo]
   )
 
-  function trocarCaixa(nova) {
-    setParametros(nova === 'solicitacoes' ? { caixa: 'solicitacoes' } : {}, { replace: true })
+  function trocarAba(nova) {
+    setParametros({ aba: nova }, { replace: true })
   }
 
+  // Conversas e não lidas de cada aba.
+  const principal = dados.principal ?? []
+  const daAba = (a) => (a.id === 'solicitacoes' ? dados.pedidos : dados.principal && principal.filter((c) => c.tipo === a.tipo))
+  const contagem = {
+    candidatas: principal.filter((c) => c.tipo === 'candidatas' && c.naoLidas > 0).length,
+    empresas: principal.filter((c) => c.tipo === 'empresa' && c.naoLidas > 0).length,
+    solicitacoes: dados.solicitacoes,
+  }
+  const conversas = empresa ? dados.principal : daAba(ABAS_MENSAGENS.find((a) => a.id === aba))
+
+  // Pesquisando, a busca vale para todas as abas (assim dá para achar uma empresa estando em "Candidatas").
   const termo = busca.trim().toLowerCase()
-  const lista = (dados.conversas ?? []).filter((c) => !termo || `${c.participante.nome} ${c.vaga ?? ''}`.toLowerCase().includes(termo))
+  const buscarEmTudo = Boolean(termo) && !empresa
+  const fonte = buscarEmTudo ? [...principal, ...(dados.pedidos ?? [])] : conversas
+  const lista = (fonte ?? [])
+    .filter((c, i, todas) => todas.findIndex((x) => x.ref === c.ref) === i)
+    .filter((c) => !termo || `${c.participante.nome} ${c.vaga ?? ''}`.toLowerCase().includes(termo))
   const nome = sessao?.usuario?.nome ?? ''
+  const agora = Date.now()
 
   return (
     <div className="-mx-4 -my-8 sm:-mx-6 lg:-mx-10 lg:-my-10">
@@ -268,38 +328,38 @@ export function Mensagens({ base = '/candidata/mensagens' }) {
                 type="search"
                 value={busca}
                 onChange={(e) => setBusca(e.target.value)}
-                placeholder="Pesquisar"
+                placeholder={empresa ? 'Pesquisar candidata ou vaga' : 'Pesquisar empresa, vaga ou integrante'}
                 className="h-10 w-full rounded-full border border-transparent bg-blush/40 pr-4 pl-10 text-sm text-tinta placeholder:text-suave transition-colors focus:border-rosa/40 focus:bg-white focus:ring-4 focus:ring-rosa/10 focus:outline-none"
               />
             </label>
           </div>
           {!empresa && (
-            <div role="tablist" aria-label="Caixas de mensagens" className="flex border-b border-rosa/10 px-4">
-              {[
-                { id: 'principal', rotulo: 'Principal' },
-                { id: 'solicitacoes', rotulo: 'Solicitações', total: dados.solicitacoes },
-              ].map((a) => (
+            <div role="tablist" aria-label="Tipos de conversa" className="flex border-b border-rosa/10 px-2">
+              {ABAS_MENSAGENS.map((a) => (
                 <button
                   key={a.id}
                   type="button"
                   role="tab"
-                  aria-selected={caixa === a.id}
-                  onClick={() => trocarCaixa(a.id)}
-                  className={cn('relative flex-1 py-3 text-sm font-semibold transition-colors', caixa === a.id ? 'text-tinta' : 'text-suave hover:text-tinta-2')}
+                  aria-selected={aba === a.id}
+                  onClick={() => trocarAba(a.id)}
+                  className={cn('relative flex min-w-0 flex-1 items-center justify-center gap-1.5 py-3 text-[13px] font-semibold transition-colors', aba === a.id ? 'text-tinta' : 'text-suave hover:text-tinta-2')}
                 >
-                  {a.rotulo}
-                  {a.total > 0 && <span className="ml-1.5 rounded-full bg-rosa px-1.5 text-[11px] text-white">{a.total}</span>}
-                  <span aria-hidden="true" className={cn('absolute inset-x-6 bottom-0 h-[2px] rounded-full bg-tinta transition-opacity', caixa === a.id ? 'opacity-100' : 'opacity-0')} />
+                  <Icone nome={a.icone} tamanho={15} className={cn('shrink-0', aba === a.id ? 'text-rosa' : '')} />
+                  <span className="truncate">{a.rotulo}</span>
+                  {contagem[a.id] > 0 && (
+                    <span className="shrink-0 rounded-full bg-rosa px-1.5 text-[11px] text-white" aria-label={a.id === 'solicitacoes' ? `${contagem[a.id]} solicitações` : `${contagem[a.id]} com mensagens não lidas`}>
+                      {contagem[a.id]}
+                    </span>
+                  )}
+                  <span aria-hidden="true" className={cn('absolute inset-x-3 bottom-0 h-[2px] rounded-full bg-[linear-gradient(90deg,var(--color-rosa),var(--color-vinho))] transition-opacity', aba === a.id ? 'opacity-100' : 'opacity-0')} />
                 </button>
               ))}
             </div>
           )}
           {erro && <Aviso tipo="erro" className="m-3">{erro}</Aviso>}
           <div className="min-h-0 flex-1 overflow-y-auto px-2 py-2">
-            {caixa === 'solicitacoes' && (
-              <p className="px-3 pb-2 text-xs leading-relaxed text-suave">Mensagens de quem ainda não tem conversa aceita com você. Ninguém sabe que você viu até você aceitar.</p>
-            )}
-            {dados.conversas === null ? (
+            {!empresa && <p className="px-3 pb-2 text-xs leading-relaxed text-suave">{buscarEmTudo ? 'Resultados em todas as conversas.' : DESCRICAO_ABA[aba]}</p>}
+            {fonte === null ? (
               [0, 1, 2, 3].map((i) => (
                 <div key={i} className="flex items-center gap-3 px-3 py-2.5">
                   <Esqueleto className="size-14 shrink-0 rounded-full" />
@@ -310,13 +370,18 @@ export function Mensagens({ base = '/candidata/mensagens' }) {
                 </div>
               ))
             ) : lista.length === 0 ? (
-              <p className="px-4 py-10 text-center text-sm text-suave">
-                {termo ? 'Nenhuma conversa com esse nome.' : caixa === 'solicitacoes' ? 'Nenhuma solicitação de mensagem.' : 'Nenhuma conversa ainda.'}
-              </p>
+              <div className="px-4 py-10 text-center text-sm text-suave">
+                <p>{termo ? 'Nenhuma conversa com esse nome.' : empresa ? 'Nenhuma conversa ainda.' : VAZIO_ABA[aba]}</p>
+                {(termo || aba === 'empresas') && !empresa && (
+                  <button type="button" onClick={() => setNova(true)} className="mt-3 font-semibold text-rosa hover:text-vinho">
+                    {aba === 'empresas' && !termo ? 'Falar com uma empresa' : 'Começar uma conversa nova'}
+                  </button>
+                )}
+              </div>
             ) : (
               <ul className="flex flex-col">
                 {lista.map((c) => (
-                  <ItemConversa key={c.ref} c={c} ativa={c.ref === ref} base={base} digitando={(digitando[c.ref] ?? 0) > Date.now()} />
+                  <ItemConversa key={c.ref} c={c} ativa={c.ref === ref} base={base} sufixo={sufixo} digitando={(digitando[c.ref] ?? 0) > agora} />
                 ))}
               </ul>
             )}
@@ -326,7 +391,7 @@ export function Mensagens({ base = '/candidata/mensagens' }) {
         {/* Conversa aberta */}
         <section aria-label="Conversa" className={cn('min-w-0 flex-1', ref ? 'flex' : 'hidden md:flex')}>
           {ref ? (
-            <JanelaConversa key={ref} conversaRef={ref} base={base} aoMudarLista={recarregarLogo} aoVoltar={() => navigate(caixa === 'solicitacoes' ? `${base}?caixa=solicitacoes` : base)} />
+            <JanelaConversa key={ref} conversaRef={ref} base={base} aoMudarLista={recarregarLogo} aoVoltar={() => navigate(`${base}${sufixo}`)} />
           ) : (
             <div className="relative grid flex-1 place-items-center overflow-hidden bg-[radial-gradient(ellipse_70%_60%_at_50%_40%,rgba(244,228,233,0.8),transparent_70%)] p-8 text-center">
               <Borboleta tamanho={340} className="pointer-events-none absolute -right-16 -bottom-20 rotate-[-14deg] text-rosa/[0.05]" />

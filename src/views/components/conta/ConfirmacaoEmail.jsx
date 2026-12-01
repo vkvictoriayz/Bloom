@@ -15,7 +15,7 @@ function useEmailConfirmado() {
     buscarSessaoAtual(token)
       .then((r) => {
         if (r?.usuario && typeof r.usuario.emailVerificado === 'boolean') {
-          atualizarUsuarioSessao({ emailVerificado: r.usuario.emailVerificado, email: r.usuario.email })
+          atualizarUsuarioSessao({ emailVerificado: r.usuario.emailVerificado, email: r.usuario.email, temSenha: r.usuario.temSenha })
         }
       })
       .catch(() => {})

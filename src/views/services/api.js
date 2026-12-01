@@ -4,6 +4,27 @@ const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
 const semApi = (resposta, dados) => [502, 503, 504].includes(resposta.status) && !dados?.erro;
 
+/**
+ * Sessão recusada pelo servidor (token vencido, conta excluída ou suspensa): apaga a sessão guardada
+ * e leva para o login certo, em vez de deixar a pessoa presa em telas que só mostram erro.
+ * (Não importa auth.js para evitar import circular; a chave é a mesma usada lá.)
+ */
+function encerrarSessao(motivo) {
+  for (const armazenamento of [localStorage, sessionStorage]) {
+    // Sessão e caches com dados da conta (os mesmos que auth.js limpa no logout).
+    for (const chave of ["bloom_sessao", "bloom-perfil", "bloom-vagas-salvas"]) {
+      try {
+        armazenamento.removeItem(chave);
+      } catch {
+      }
+    }
+  }
+  window.dispatchEvent(new Event("bloom-sessao-atualizada"));
+  const caminho = window.location.pathname;
+  const login = caminho.startsWith("/admin") ? "/admin/login" : caminho.startsWith("/empresa") ? "/empresa/login" : "/login";
+  if (caminho !== login) window.location.assign(`${login}?sessao=${motivo}`);
+}
+
 export async function api(caminho, { method = "GET", corpo, token } = {}) {
   let resposta;
   let dados = null;
@@ -34,6 +55,10 @@ export async function api(caminho, { method = "GET", corpo, token } = {}) {
 
   if (semApi(resposta, dados)) {
     throw new Error("O servidor da Bloom não está respondendo. Confira o terminal do \"npm run server\" e tente de novo.");
+  }
+
+  if (token && (resposta.status === 401 || (resposta.status === 403 && dados?.suspensa))) {
+    encerrarSessao(resposta.status === 401 ? "expirada" : "suspensa");
   }
 
   if (!resposta.ok) {

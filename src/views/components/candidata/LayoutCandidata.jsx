@@ -4,6 +4,7 @@ import LayoutPrivado from '../layout/LayoutPrivado'
 import { AvisoConfirmarEmail } from '../conta/ConfirmacaoEmail'
 import { useDadosLocais } from '../../hooks/useDadosLocais'
 import { useSessao } from '../../hooks/useSessao'
+import { obterSessao } from '../../services/auth'
 import { sincronizarAreaCandidata } from '../../services/candidataApi'
 import { lerMinhasImagens, sincronizarImagensLocais } from '../../services/imagens'
 import { EVENTO_PERFIL, lerPerfil } from '../../services/perfil'
@@ -18,7 +19,7 @@ const CONFIG = {
       itens: [
         { rotulo: 'Feed', para: '/candidata/feed', icone: 'inicio' },
         { rotulo: 'Explorar', para: '/candidata/explorar', icone: 'busca' },
-        { rotulo: 'Meus projetos', para: '/candidata/projetos', icone: 'pasta' },
+        { rotulo: 'Projetos', para: '/candidata/projetos', icone: 'pasta', tambem: ['/candidata/projetos/', '/candidata/portfolio/'] },
         { rotulo: 'Comunidades', para: '/candidata/comunidades', icone: 'grupo', tambem: ['/comunidades/'] },
       ],
     },
@@ -63,12 +64,16 @@ function LayoutCandidata() {
   const usuario = sessao?.usuario
   const perfil = useDadosLocais(() => lerPerfil(usuario), [EVENTO_PERFIL])
 
+  // Sincroniza uma vez por conta (e não a cada mudança no objeto da sessão).
+  const contaId = usuario?.id
   useEffect(() => {
+    const atual = obterSessao()?.usuario
+    if (!contaId || !atual) return
     lerMinhasImagens()
-      .then((r) => sincronizarImagensLocais(usuario, r.imagens))
+      .then((r) => sincronizarImagensLocais(atual, r.imagens))
       .catch(() => {})
-    sincronizarAreaCandidata(usuario).catch(() => {})
-  }, [usuario])
+    sincronizarAreaCandidata(atual).catch(() => {})
+  }, [contaId])
   return <LayoutPrivado config={CONFIG} usuario={usuario} foto={perfil.foto} faixa={<AvisoConfirmarEmail />} />
 }
 

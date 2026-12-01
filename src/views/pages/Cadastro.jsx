@@ -1,6 +1,6 @@
-import { Link, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { cadastrarUsuaria, salvarSessao } from "../services/auth";
+import { cadastrarUsuaria, obterSessao, salvarSessao } from "../services/auth";
 import { destinoAposLogin } from "../services/destino";
 import { formatarCPF, formatarTelefone, somenteDigitos, validarCPF } from "../utils/documentos";
 import { problemaSenha } from "../utils/senha";
@@ -75,6 +75,8 @@ function Cadastro() {
   const [mensagem, setMensagem] = useState("");
   const [carregando, setCarregando] = useState(false);
   const navigate = useNavigate();
+  // Quem já está logada não precisa do formulário (lido uma vez: depois de cadastrar, a página segue para "concluído").
+  const [jaLogada] = useState(() => !social && obterSessao()?.usuario?.tipo === "usuaria");
 
   function mudar(campo, valor) {
     setDados((d) => ({ ...d, [campo]: valor }));
@@ -87,6 +89,12 @@ function Cadastro() {
     setMensagem("");
     if (Object.keys(novos).length) {
       setMensagem("Confira os campos destacados.");
+      // Leva até o primeiro campo com problema (o formulário é longo).
+      requestAnimationFrame(() => {
+        const alvo = document.querySelector('[aria-invalid="true"]');
+        alvo?.scrollIntoView({ behavior: "smooth", block: "center" });
+        if (alvo?.matches("input, textarea, select")) alvo.focus({ preventScroll: true });
+      });
       return;
     }
 
@@ -111,6 +119,8 @@ function Cadastro() {
       setCarregando(false);
     }
   }
+
+  if (jaLogada) return <Navigate to="/candidata/feed" replace />;
 
   return (
     <TelaAcesso

@@ -7,7 +7,7 @@ import { Empresa, Usuaria } from "../models/index.js";
 import { EmpresaCadastro, RedefinicaoSenha, UsuariaVerificacao, VerificacaoEmail } from "../models/Verificacao.js";
 import { consultarCnpj, ErroConsultaCnpj } from "../services/cnpj.js";
 import { consultaCpfAtiva, ErroConsultaCpf, verificarCpf } from "../services/cpf.js";
-import { enviarEmail } from "../services/email.js";
+import { botaoEmail, emailConfigurado, enviarEmail } from "../services/email.js";
 import { excluirEmpresa, excluirUsuaria } from "../services/exclusaoConta.js";
 import { Assinatura } from "../models/Premium.js";
 import { IDENTIDADES_GENERO, UsuariaIdentificacao } from "../models/Identificacao.js";
@@ -27,6 +27,11 @@ const soDigitos = (v) => String(v ?? "").replace(/\D/g, "");
 const texto = (v) => (typeof v === "string" ? v.trim() : "");
 
 const HASH_FICTICIO = bcrypt.hashSync("senha-que-nao-existe", SALT_ROUNDS);
+
+// Contas criadas pelo Google/GitHub começam sem senha. Este marcador não é um hash bcrypt,
+// então nenhuma senha digitada confere com ele (bcrypt.compare devolve false).
+const SEM_SENHA = "!sem-senha:login-social";
+const temSenha = (conta) => typeof conta?.senhaHash === "string" && conta.senhaHash.startsWith("$2");
 
 const falhasLogin = criarLimitador({ janela: 15 * 60 * 1000, maximo: 5 });
 const pedidosRedefinicao = criarLimitador({ janela: 60 * 60 * 1000, maximo: 3 });
@@ -129,7 +134,7 @@ export async function cadastrarUsuaria(req, res) {
     }
 
     // Sem senha escolhida (login social): guarda um hash aleatório; a pessoa pode criar uma em "Esqueci minha senha".
-    const senhaHash = await bcrypt.hash(pre ? randomBytes(32).toString("hex") : senha, SALT_ROUNDS);
+    const senhaHash = pre ? SEM_SENHA : await bcrypt.hash(senha, SALT_ROUNDS);
     const usuaria = await sequelize.transaction(async (transaction) => {
       const conta = await Usuaria.create({ nome, cpf, email, telefone, senhaHash, emailVerificadoEm: pre ? new Date() : null }, { transaction });
       if (pre) await ContaOauth.create({ tipoConta: "usuaria", contaId: conta.id, provedor: pre.provedor, idProvedor: pre.idProvedor }, { transaction });
@@ -217,7 +222,7 @@ export async function cadastrarEmpresa(req, res) {
     }
 
     const nome = nomeExibicao || dados.nomeFantasia || dados.razaoSocial;
-    const senhaHash = await bcrypt.hash(pre ? randomBytes(32).toString("hex") : senha, SALT_ROUNDS);
+    const senhaHash = pre ? SEM_SENHA : await bcrypt.hash(senha, SALT_ROUNDS);
     const empresa = await sequelize.transaction(async (transaction) => {
       const conta = await Empresa.create({ nome: nome.slice(0, 150), cnpj, email, telefone, senhaHash, emailVerificadoEm: pre ? new Date() : null }, { transaction });
       if (pre) await ContaOauth.create({ tipoConta: "empresa", contaId: conta.id, provedor: pre.provedor, idProvedor: pre.idProvedor }, { transaction });
@@ -299,7 +304,7 @@ export async function enviarLinkRedefinicao(tipo, conta) {
     para: conta.email,
     assunto: "Redefina sua senha da Bloom",
     texto: `Olá, ${conta.nome}.\n\nPara criar uma nova senha, acesse: ${link}\n\nO link vale por 30 minutos e só pode ser usado uma vez. Se você não pediu, ignore este e-mail.`,
-    html: `<p>Olá, ${escaparHtml(conta.nome)}.</p><p><a href="${link}">Clique aqui para criar uma nova senha</a>.</p><p>O link vale por 30 minutos e só pode ser usado uma vez. Se você não pediu, ignore este e-mail.</p>`,
+    html: `<p>Olá, ${escaparHtml(conta.nome)}.</p><p>Recebemos um pedido para criar uma nova senha na sua conta.</p>${botaoEmail(link, "Criar nova senha")}<p>O link vale por 30 minutos e só pode ser usado uma vez. Se você não pediu, ignore este e-mail: sua senha continua a mesma.</p>`,
   });
 }
 
@@ -370,7 +375,7 @@ async function enviarConfirmacaoEmail(tipo, conta) {
       para: conta.email,
       assunto: "Confirme seu e-mail na Bloom",
       texto: `Olá, ${conta.nome}.\n\nPara confirmar que este e-mail é seu, acesse: ${link}\n\nO link vale por 24 horas. Se você não criou uma conta na Bloom, ignore este e-mail.`,
-      html: `<p>Olá, ${escaparHtml(conta.nome)}.</p><p><a href="${link}">Clique aqui para confirmar seu e-mail</a>.</p><p>O link vale por 24 horas. Se você não criou uma conta na Bloom, ignore este e-mail.</p>`,
+      html: `<p>Olá, ${escaparHtml(conta.nome)}.</p><p>Falta só confirmar que este e-mail é seu. Assim você recebe os avisos da Bloom e consegue recuperar a senha quando precisar.</p>${botaoEmail(link, "Confirmar meu e-mail")}<p>O link vale por 24 horas. Se você não criou uma conta na Bloom, ignore este e-mail.</p>`,
     });
   } catch (e) {
     console.error("Falha ao preparar a confirmação de e-mail:", e.message);
@@ -416,7 +421,14 @@ export async function reenviarConfirmacao(req, res) {
     if (!enviado && process.env.NODE_ENV === "production") {
       return erro(res, 503, "Não foi possível enviar o e-mail agora. Tente de novo mais tarde.");
     }
-    return res.json({ mensagem: `Enviamos um novo link para ${conta.email}. Ele vale por 24 horas.`, enviado });
+    if (!enviado) {
+      // Só chega aqui fora de produção: explica o motivo em vez de dizer que enviou.
+      const mensagem = emailConfigurado()
+        ? "Não foi possível enviar o e-mail. O motivo aparece no terminal do \"npm run server\"."
+        : "O envio de e-mails ainda não está configurado no servidor. Por enquanto, o link de confirmação aparece no terminal do \"npm run server\".";
+      return res.json({ mensagem, enviado });
+    }
+    return res.json({ mensagem: `Enviamos um novo link para ${conta.email}. Ele vale por 24 horas. Confira também o spam.`, enviado });
   } catch (e) {
     return tratarErro(res, e);
   }
@@ -434,17 +446,19 @@ export async function alterarSenha(req, res) {
 
     const chave = `senha:${req.auth.tipo}:${conta.id}`;
     if (falhasLogin.bloqueado(chave)) return erro(res, 429, "Muitas tentativas. Aguarde alguns minutos e tente de novo.");
-    if (typeof req.body.senhaAtual !== "string" || !(await bcrypt.compare(req.body.senhaAtual, conta.senhaHash))) {
+    // Conta sem senha (Google/GitHub) cria a primeira sem informar a atual.
+    const criando = !temSenha(conta);
+    if (!criando && (typeof req.body.senhaAtual !== "string" || !(await bcrypt.compare(req.body.senhaAtual, conta.senhaHash)))) {
       falhasLogin.registrar(chave);
       return erro(res, 400, "A senha atual não confere.", "senhaAtual");
     }
     const falha = validarSenha(req.body.novaSenha, req.body.confirmarSenha);
     if (falha) return erro(res, 400, falha[0], falha[1] === "senha" ? "novaSenha" : falha[1]);
-    if (req.body.novaSenha === req.body.senhaAtual) return erro(res, 400, "A nova senha precisa ser diferente da atual.", "novaSenha");
+    if (!criando && req.body.novaSenha === req.body.senhaAtual) return erro(res, 400, "A nova senha precisa ser diferente da atual.", "novaSenha");
 
     falhasLogin.limpar(chave);
     await conta.update({ senhaHash: await bcrypt.hash(req.body.novaSenha, SALT_ROUNDS) });
-    return res.json({ mensagem: "Senha alterada." });
+    return res.json({ mensagem: criando ? "Senha criada. Agora você também pode entrar com e-mail e senha." : "Senha alterada.", temSenha: true });
   } catch (e) {
     return tratarErro(res, e);
   }
@@ -461,6 +475,7 @@ export async function alterarEmail(req, res) {
     const email = texto(req.body.email).toLowerCase();
     if (email.length > 150 || !EMAIL_REGEX.test(email)) return erro(res, 400, "Digite um e-mail válido.", "email");
     if (email === conta.email) return erro(res, 400, "Este já é o e-mail da sua conta.", "email");
+    if (!temSenha(conta)) return erro(res, 400, "Sua conta entra pelo Google/GitHub e ainda não tem senha. Crie uma senha antes de trocar o e-mail.", "senha");
     if (typeof req.body.senha !== "string" || !(await bcrypt.compare(req.body.senha, conta.senhaHash))) {
       falhasLogin.registrar(chave);
       return erro(res, 400, "A senha não confere.", "senha");
@@ -495,7 +510,8 @@ export async function excluirConta(req, res) {
     const chave = `exclusao:${req.auth.tipo}:${conta.id}`;
     if (falhasLogin.bloqueado(chave)) return erro(res, 429, "Muitas tentativas. Aguarde alguns minutos e tente de novo.");
     if (req.body?.confirmacao !== "EXCLUIR") return erro(res, 400, 'Digite EXCLUIR para confirmar.', "confirmacao");
-    if (typeof req.body.senha !== "string" || !(await bcrypt.compare(req.body.senha, conta.senhaHash))) {
+    // Conta sem senha (criada pelo Google/GitHub): a sessão já identifica a pessoa, basta digitar EXCLUIR.
+    if (temSenha(conta) && (typeof req.body.senha !== "string" || !(await bcrypt.compare(req.body.senha, conta.senhaHash)))) {
       falhasLogin.registrar(chave);
       return erro(res, 400, "A senha não confere.", "senha");
     }
@@ -517,7 +533,7 @@ export async function me(req, res) {
     if (!conta) return erro(res, 401, "Sessão inválida. Faça login novamente.");
 
     return res.json({
-      usuario: { id: conta.id, nome: conta.nome, email: conta.email, tipo: req.auth.tipo, emailVerificado: Boolean(conta.emailVerificadoEm) },
+      usuario: { id: conta.id, nome: conta.nome, email: conta.email, tipo: req.auth.tipo, emailVerificado: Boolean(conta.emailVerificadoEm), temSenha: temSenha(conta) },
     });
   } catch (e) {
     return tratarErro(res, e);

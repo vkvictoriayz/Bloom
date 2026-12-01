@@ -16,14 +16,34 @@ function armazenamentoDaSessao() {
   return localStorage;
 }
 
+// Caches locais com dados da conta (perfil e vagas salvas). Saem no logout e na troca de conta,
+// para que quem usar o mesmo navegador depois não veja nem herde os dados da conta anterior.
+const CACHES_DA_CONTA = ["bloom-perfil", "bloom-vagas-salvas"];
+
+function limparCachesDaConta() {
+  for (const chave of CACHES_DA_CONTA) {
+    try {
+      localStorage.removeItem(chave);
+    } catch {
+    }
+  }
+}
+
+const contaDe = (sessao) => (sessao?.usuario ? `${sessao.usuario.tipo}:${sessao.usuario.id}` : null);
+
 export function salvarSessao({ token, usuario }, { lembrar } = {}) {
+  if (contaDe(lerGuardada()) !== contaDe({ usuario })) limparCachesDaConta();
   const destino = lembrar === undefined ? armazenamentoDaSessao() : lembrar ? localStorage : sessionStorage;
   const outro = destino === localStorage ? sessionStorage : localStorage;
   try {
     outro.removeItem(CHAVE);
   } catch {
   }
-  destino.setItem(CHAVE, JSON.stringify({ token, usuario }));
+  try {
+    destino.setItem(CHAVE, JSON.stringify({ token, usuario }));
+  } catch {
+    // Navegador sem armazenamento (modo privado restrito): a sessão vale só enquanto a página estiver aberta.
+  }
   window.dispatchEvent(new Event("bloom-sessao-atualizada"));
 }
 
@@ -67,6 +87,7 @@ export function obterSessao() {
 
 export function sair() {
   apagarSessao();
+  limparCachesDaConta();
   window.dispatchEvent(new Event("bloom-sessao-atualizada"));
 }
 

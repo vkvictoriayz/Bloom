@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
 import Icone from '../../components/Icone'
@@ -6,6 +6,7 @@ import CartaoVaga from '../../components/candidata/CartaoVaga'
 import TituloPagina from '../../components/candidata/TituloPagina'
 import Botao from '../../components/ui/Botao'
 import { Selecao, estiloControle } from '../../components/ui/Campo'
+import Esqueleto from '../../components/ui/Esqueleto'
 import { Vazio, VazioAcoes, VazioDescricao, VazioIcone, VazioTitulo } from '../../components/ui/Vazio'
 import { correspondeBusca, ehIniciante } from '../../data/vagas'
 import { candidaturaDaVaga } from '../../services/candidaturas'
@@ -90,21 +91,18 @@ function Vagas() {
     setParametros(ordem !== 'recentes' ? { ordem } : {}, { replace: true })
   }
 
-  const { vagas: todas, erro: erroVagasReais } = useVagas()
+  const { vagas: todas, carregando, erro: erroVagasReais } = useVagas()
   const grupos = GRUPOS.map((g) => ({ ...g, opcoes: unicos(todas.map(g.campo)) }))
   const locais = unicos(todas.map((v) => v.local))
   const empresaFiltro = empresaId ? (todas.find((v) => String(v.dadosEmpresa?.id) === empresaId)?.dadosEmpresa ?? { nome: 'Empresa' }) : null
-  const resultado = useMemo(
-    () =>
-      todas
-        .filter((vaga) => correspondeBusca(vaga, busca))
-        .filter((vaga) => !local || vaga.local === local)
-        .filter((vaga) => !empresaId || String(vaga.dadosEmpresa?.id) === empresaId)
-        .filter((vaga) => !iniciante || ehIniciante(vaga))
-        .filter((vaga) => grupos.every((g) => !selecionados[g.chave].length || selecionados[g.chave].includes(g.campo(vaga))))
-        .sort(ORDENACOES[ordem].comparar),
-    [todas.length, parametros]
-  )
+  // Calculado a cada render: a lista é pequena e assim nunca fica desatualizada em relação aos filtros.
+  const resultado = todas
+    .filter((vaga) => correspondeBusca(vaga, busca))
+    .filter((vaga) => !local || vaga.local === local)
+    .filter((vaga) => !empresaId || String(vaga.dadosEmpresa?.id) === empresaId)
+    .filter((vaga) => !iniciante || ehIniciante(vaga))
+    .filter((vaga) => grupos.every((g) => !selecionados[g.chave].length || selecionados[g.chave].includes(g.campo(vaga))))
+    .sort(ORDENACOES[ordem].comparar)
 
   const ativos = [
     empresaFiltro && { id: 'empresa', rotulo: empresaFiltro.nome, remover: () => definir('empresa', '') },
@@ -181,7 +179,7 @@ function Vagas() {
         <section aria-labelledby="titulo-resultados" className="min-w-0">
           <div className="mb-4 flex flex-wrap items-center gap-2">
             <h2 id="titulo-resultados" className="mr-2 text-sm text-tinta-2" aria-live="polite">
-              <strong className="text-tinta">{resultado.length}</strong> {resultado.length === 1 ? 'vaga' : 'vagas'}
+              {carregando ? 'Carregando vagas…' : <><strong className="text-tinta">{resultado.length}</strong> {resultado.length === 1 ? 'vaga' : 'vagas'}</>}
             </h2>
             {ativos.map((filtro) => (
               <button
@@ -201,7 +199,13 @@ function Vagas() {
             )}
           </div>
 
-          {resultado.length === 0 ? (
+          {carregando ? (
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,280px),1fr))] gap-4" aria-busy="true">
+              {[0, 1, 2, 3].map((i) => (
+                <Esqueleto key={i} className="h-56 rounded-2xl" />
+              ))}
+            </div>
+          ) : resultado.length === 0 ? (
             <Vazio className="bg-branco">
               <VazioIcone>
                 <Icone nome="busca" />

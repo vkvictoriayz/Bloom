@@ -152,12 +152,12 @@ function Perfil() {
           editarImagens={editarEm('imagens')}
           linhas={[
             area && (
-              <span className="inline-flex items-center gap-1">
+              <span key="area" className="inline-flex items-center gap-1">
                 <Icone nome="maleta" tamanho={14} className="text-rosa" /> {area}
               </span>
             ),
             perfil.local && (
-              <span className="inline-flex items-center gap-1">
+              <span key="local" className="inline-flex items-center gap-1">
                 <Icone nome="local" tamanho={14} className="text-rosa" /> {perfil.local}
               </span>
             ),
@@ -298,16 +298,23 @@ function Perfil() {
           titulo="Projetos"
           subtitulo={projetos.length ? `${projetos.length} ${projetos.length === 1 ? 'projeto' : 'projetos'} no portfólio` : undefined}
           acoes={<BotaoIcone to="/candidata/projetos/criar" icone="mais" rotulo="Adicionar projeto" />}
-          rodape={projetos.length > 0 && <RodapeSecao to="/candidata/projetos">Ver todos os projetos</RodapeSecao>}
+          rodape={projetos.length > 0 && <RodapeSecao to="/candidata/projetos?aba=portfolio">Ver meu portfólio completo</RodapeSecao>}
         >
           {projetos.length === 0 ? (
             <SemConteudo texto="Mostre o que você construiu: sites, análises, apps ou trabalhos da faculdade." ancora="projetos" rotulo="Adicionar projeto" />
           ) : (
             <ul className="grid gap-3 sm:grid-cols-2">
               {projetos.slice(0, 4).map((p) => (
-                <li key={p.id} className="flex flex-col rounded-2xl border border-rosa/10 p-4 transition-[border-color,box-shadow] duration-300 hover:border-rosa/30 hover:shadow-[0_14px_28px_-22px_rgba(94,26,50,0.6)]">
+                <li key={p.id} className="relative flex flex-col rounded-2xl border border-rosa/10 p-4 transition-[border-color,box-shadow] duration-300 hover:border-rosa/30 hover:shadow-[0_14px_28px_-22px_rgba(94,26,50,0.6)]">
                   <p className="flex items-center gap-2 font-bold text-vinho-escuro">
-                    <Icone nome="pasta" tamanho={16} className="shrink-0 text-rosa" /> <span className="truncate">{p.nome}</span>
+                    <Icone nome="pasta" tamanho={16} className="shrink-0 text-rosa" />
+                    {/^\d+$/.test(String(p.id)) ? (
+                      <Link to={`/candidata/projetos/${p.id}`} className="truncate after:absolute after:inset-0 hover:text-rosa hover:underline">
+                        {p.nome}
+                      </Link>
+                    ) : (
+                      <span className="truncate">{p.nome}</span>
+                    )}
                   </p>
                   {p.descricao && <p className="mt-1.5 line-clamp-2 text-sm text-tinta-2">{p.descricao}</p>}
                   {p.tecnologias[0] && (

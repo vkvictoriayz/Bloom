@@ -171,7 +171,7 @@ function ConteudoPerfil({ id }) {
             )}
           </SecaoPerfil>
 
-          <SecaoPerfil id="projetos" titulo="Projetos">
+          <SecaoPerfil id="projetos" titulo="Projetos" rodape={<RodapeSecao to={`/candidata/portfolio/${perfil.id}`}>Ver portfólio completo</RodapeSecao>}>
             <ProjetosIntegrantes autora={perfil.id} vazio={`${primeiroNome} ainda não publicou projetos.`} />
           </SecaoPerfil>
         </div>

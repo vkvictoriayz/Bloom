@@ -5,7 +5,12 @@ export function useSessao() {
   const [sessao, setSessao] = useState(obterSessao)
 
   useEffect(() => {
-    const atualizar = () => setSessao(obterSessao())
+    // Só troca o estado quando a sessão mudou de verdade. Sem isso, qualquer gravação no
+    // localStorage (inclusive de outra aba) criava um objeto novo e disparava efeitos em cadeia.
+    const atualizar = () => {
+      const nova = obterSessao()
+      setSessao((atual) => (JSON.stringify(atual) === JSON.stringify(nova) ? atual : nova))
+    }
     window.addEventListener('storage', atualizar)
     window.addEventListener('bloom-sessao-atualizada', atualizar)
     return () => {

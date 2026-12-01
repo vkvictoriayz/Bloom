@@ -39,6 +39,8 @@ import DetalheCandidatura from './pages/candidata/DetalheCandidatura'
 import Andamento from './pages/candidata/Andamento'
 import Projetos from './pages/candidata/Projetos'
 import FormularioProjeto from './pages/candidata/FormularioProjeto'
+import ProjetoDetalhe from './pages/projetos/ProjetoDetalhe'
+import PortfolioPessoa from './pages/projetos/PortfolioPessoa'
 import Comunidades from './pages/candidata/Comunidades'
 import Conexoes from './pages/candidata/Conexoes'
 import PerfilIntegrante from './pages/candidata/PerfilIntegrante'
@@ -65,6 +67,7 @@ import DetalheVagaEmpresa from './pages/empresa/DetalheVaga'
 import CandidaturasEmpresa from './pages/empresa/Candidaturas'
 import DetalheCandidaturaEmpresa from './pages/empresa/DetalheCandidatura'
 import Talento from './pages/empresa/Talento'
+import ProjetosEmpresa from './pages/empresa/Projetos'
 import {
   Mensagens as MensagensEmpresa,
   Conversa as ConversaEmpresa,
@@ -127,6 +130,9 @@ function App() {
           <Route path="/candidata/projetos" element={<Projetos />} />
           <Route path="/candidata/projetos/criar" element={<FormularioProjeto key="criar" />} />
           <Route path="/candidata/projetos/:id/editar" element={<FormularioProjeto key="editar" />} />
+          <Route path="/candidata/projetos/:id" element={<ProjetoDetalhe key="candidata" visao="candidata" />} />
+          <Route path="/candidata/portfolio" element={<Navigate to="/candidata/projetos?aba=portfolio" replace />} />
+          <Route path="/candidata/portfolio/:id" element={<PortfolioPessoa visao="candidata" />} />
           <Route path="/candidata/comunidades" element={<Comunidades />} />
           <Route path="/candidata/mensagens" element={<Mensagens />} />
           <Route path="/candidata/mensagens/:id" element={<Conversa />} />
@@ -177,6 +183,9 @@ function App() {
           <Route path="/empresa/candidaturas/:id" element={<DetalheCandidaturaEmpresa />} />
           <Route path="/empresa/talentos" element={<Navigate to="/empresa/explorar?visao=areas" replace />} />
           <Route path="/empresa/talentos/:id" element={<Talento />} />
+          <Route path="/empresa/projetos" element={<ProjetosEmpresa />} />
+          <Route path="/empresa/projetos/:id" element={<ProjetoDetalhe key="empresa" visao="empresa" />} />
+          <Route path="/empresa/portfolio/:id" element={<PortfolioPessoa visao="empresa" />} />
           <Route path="/empresa/comunidades/*" element={<Navigate to="/empresa/feed" replace />} />
           <Route path="/empresa/mensagens" element={<MensagensEmpresa />} />
           <Route path="/empresa/mensagens/:id" element={<ConversaEmpresa />} />
@@ -202,9 +211,9 @@ function App() {
           <Route path="/admin/vagas" element={<VagasAdmin />} />
           <Route path="/admin/publicacoes" element={<PublicacoesAdmin />} />
           <Route path="/admin/comunidades" element={<ComunidadesAdmin />} />
-              <Route path="/admin/denuncias" element={<DenunciasAdmin />} />
+          <Route path="/admin/denuncias" element={<DenunciasAdmin />} />
           <Route path="/admin/comunicados" element={<ComunicadosAdmin />} />
-              <Route path="/admin/pagamentos" element={<PagamentosAdmin />} />
+          <Route path="/admin/pagamentos" element={<PagamentosAdmin />} />
           <Route path="/admin/registro" element={<RegistroAdmin />} />
           <Route path="/admin/administradores" element={<Administradores />} />
           <Route path="/admin/conta" element={<ContaAdmin />} />

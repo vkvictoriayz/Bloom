@@ -4,11 +4,13 @@ import { useNavigate } from 'react-router-dom'
 import CampoSenha from '../CampoSenha'
 import Botao from '../ui/Botao'
 import { Aviso, Campo, Entrada } from '../ui/Campo'
+import { useSessao } from '../../hooks/useSessao'
 import { sair } from '../../services/auth'
 import { excluirConta } from '../../services/recursos'
 
 function ExcluirConta({ itens }) {
   const navigate = useNavigate()
+  const semSenha = useSessao()?.usuario?.temSenha === false
   const [aberto, setAberto] = useState(false)
   const [senha, setSenha] = useState('')
   const [confirmacao, setConfirmacao] = useState('')
@@ -17,10 +19,10 @@ function ExcluirConta({ itens }) {
   async function enviar(e) {
     e.preventDefault()
     if (confirmacao !== 'EXCLUIR') return setEstado({ tipo: 'erro', texto: 'Digite EXCLUIR, em letras maiúsculas, para confirmar.' })
-    if (!senha) return setEstado({ tipo: 'erro', texto: 'Informe sua senha.' })
+    if (!semSenha && !senha) return setEstado({ tipo: 'erro', texto: 'Informe sua senha.' })
     setEstado({ tipo: 'enviando' })
     try {
-      await excluirConta({ senha, confirmacao })
+      await excluirConta({ senha: semSenha ? undefined : senha, confirmacao })
       sair()
       navigate('/', { replace: true })
     } catch (erro) {
@@ -49,7 +51,7 @@ function ExcluirConta({ itens }) {
           ))}
         </ul>
       </div>
-      <CampoSenha rotulo="Sua senha" valor={senha} aoMudar={setSenha} autoComplete="current-password" />
+      {!semSenha && <CampoSenha rotulo="Sua senha" valor={senha} aoMudar={setSenha} autoComplete="current-password" />}
       <Campo rotulo="Digite EXCLUIR para confirmar">
         {(p) => <Entrada {...p} value={confirmacao} onChange={(e) => setConfirmacao(e.target.value)} autoComplete="off" />}
       </Campo>

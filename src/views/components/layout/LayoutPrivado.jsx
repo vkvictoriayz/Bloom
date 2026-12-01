@@ -79,13 +79,13 @@ function ItemMenu({ item, recolhido, sub = false, aoNavegar }) {
 
   if (ativoExtra) {
     return (
-      <Link to={item.para} onClick={aoNavegar} className={estilo(true)} aria-current="page">
+      <Link to={item.para} onClick={aoNavegar} className={estilo(true)} aria-current="page" title={recolhido ? item.rotulo : undefined}>
         {conteudo}
       </Link>
     )
   }
   return (
-    <NavLink to={item.para} end={item.fim} onClick={aoNavegar} className={({ isActive }) => estilo(isActive)}>
+    <NavLink to={item.para} end={item.fim} onClick={aoNavegar} className={({ isActive }) => estilo(isActive)} title={recolhido ? item.rotulo : undefined}>
       {conteudo}
     </NavLink>
   )
@@ -167,7 +167,7 @@ function ConteudoMenu({ config, recolhido, aoNavegar, aoSair, usuario, foto, pre
   return (
     <>
       {!recolhido && <CartaoUsuaria usuario={usuario} foto={foto} config={config} premium={premium} aoNavegar={aoNavegar} />}
-      <nav aria-label={config.rotuloNav} className={cn('flex flex-1 flex-col gap-1 py-4', recolhido ? 'overflow-visible px-3' : 'overflow-y-auto px-4')}>
+      <nav aria-label={config.rotuloNav} className={cn('flex min-h-0 flex-1 flex-col gap-1 py-4 [&>*]:shrink-0', recolhido ? 'overflow-visible px-3 [scrollbar-width:none] [@media(max-height:760px)]:overflow-y-auto' : 'overflow-y-auto px-4')}>
         {config.secoes.map((secao, i) =>
           secao.divisor ? (
             <div key={i} className="my-2 h-px shrink-0 bg-[linear-gradient(90deg,transparent,rgba(156,74,99,0.22),transparent)]" role="presentation" />
@@ -206,6 +206,7 @@ function ConteudoMenu({ config, recolhido, aoNavegar, aoSair, usuario, foto, pre
         <button
           type="button"
           onClick={aoSair}
+          title={recolhido ? 'Sair da conta' : undefined}
           className={cn(
             'group relative flex h-11 w-full items-center gap-3 rounded-xl text-[15px] font-medium text-tinta-2 transition-colors hover:bg-erro-claro hover:text-erro',
             recolhido ? 'justify-center' : 'px-3'

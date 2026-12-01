@@ -45,24 +45,58 @@ importa arquivos de models, controllers ou services da API.
    ```
    A API reinicia ao rodar `npm run server` de novo; o front se atualiza sozinho.
 
+### E-mail: confirmação de conta e "esqueci minha senha"
+
+Sem configuração, os e-mails **não são enviados**: o link aparece no terminal do
+`npm run server` (só em desenvolvimento). Para enviar de verdade, o jeito mais simples é o Gmail:
+
+1. Na sua conta Google, ative a **verificação em duas etapas**.
+2. Crie uma **senha de app** em <https://myaccount.google.com/apppasswords> (16 letras).
+3. No `.env`, descomente e preencha:
+   ```
+   SMTP_HOST=smtp.gmail.com
+   SMTP_PORT=465
+   SMTP_USUARIO=seuemail@gmail.com
+   SMTP_SENHA=asenhadeappsemespacos
+   EMAIL_REMETENTE=Bloom <seuemail@gmail.com>
+   ```
+4. Teste: `npm run email:testar -- seuemail@gmail.com` e reinicie o `npm run server`.
+
+Funciona com qualquer SMTP (Outlook: `smtp.office365.com` porta `587`; Brevo, Mailtrap…).
+O Resend continua aceito (`RESEND_API_KEY` + `EMAIL_REMETENTE`).
+
 ### Login com Google e GitHub (opcional)
 
-Sem as credenciais abaixo, os botões aparecem e avisam que o login social não foi configurado. Para ativar, adicione ao `.env`:
+Sem as credenciais, os botões aparecem e avisam que o login social não foi configurado.
+Coloque no `.env` (e reinicie o `npm run server`):
 
 ```
-APP_URL=http://localhost:3006          # endereço do site (em produção, o domínio público)
+APP_URL=http://localhost:3006
 GOOGLE_CLIENT_ID=...
 GOOGLE_CLIENT_SECRET=...
 GITHUB_CLIENT_ID=...
 GITHUB_CLIENT_SECRET=...
 ```
 
-- **Google:** crie um "ID do cliente OAuth" (tipo Aplicativo da Web) no Google Cloud Console e cadastre o URI de redirecionamento
-  `http://localhost:3006/api/auth/oauth/google/retorno`.
-- **GitHub:** crie um OAuth App em Settings > Developer settings e use como callback
-  `http://localhost:3006/api/auth/oauth/github/retorno`.
+**Google** — <https://console.cloud.google.com/>
+1. Crie um projeto. Em **APIs e serviços › Tela de permissão OAuth**, escolha "Externo",
+   preencha nome do app e e-mail, e adicione seu e-mail em **Usuários de teste**.
+2. Em **Credenciais › Criar credenciais › ID do cliente OAuth**, tipo **Aplicativo da Web**.
+3. Em **URIs de redirecionamento autorizados**, adicione exatamente:
+   `http://localhost:3006/api/auth/oauth/google/retorno`
+4. Copie o ID e a chave secreta para o `.env`.
 
-Depois reinicie o `npm run server`.
+**GitHub** — <https://github.com/settings/developers> › **New OAuth App**
+1. Homepage URL: `http://localhost:3006`
+2. Authorization callback URL: `http://localhost:3006/api/auth/oauth/github/retorno`
+3. Crie, copie o **Client ID** e gere um **Client secret** para o `.env`.
+
+Como funciona: na primeira vez, a pessoa completa o cadastro (CPF etc.) com nome e e-mail
+já preenchidos e o e-mail já confirmado; nas próximas, entra direto. Se já existir conta com
+o mesmo e-mail, o login social é ligado a ela. Contas criadas assim não têm senha: dá para
+criar uma em Configurações › Senha, e a exclusão da conta pede só a palavra EXCLUIR.
+
+Em produção, troque `localhost:3006` pelo domínio do site nos dois provedores e no `APP_URL`/`FRONTEND_URL`.
 
 **"O servidor da Bloom não está respondendo" no login** = a API parou. Olhe o
 terminal do `npm run server`: a mensagem logo acima diz o motivo (o mais comum é

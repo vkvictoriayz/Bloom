@@ -1,6 +1,6 @@
-import { Link, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { useState } from "react";
-import { entrarUsuaria, salvarSessao } from "../services/auth";
+import { entrarUsuaria, obterSessao, salvarSessao } from "../services/auth";
 import { destinoAposLogin } from "../services/destino";
 import TelaAcesso, { LinkAcesso } from "../components/TelaAcesso";
 import CampoSenha from "../components/CampoSenha";
@@ -20,6 +20,9 @@ function Login() {
   const [mensagem, setMensagem] = useState("");
   const [carregando, setCarregando] = useState(false);
   const navigate = useNavigate();
+  const [parametros] = useSearchParams();
+  const motivoSaida = { expirada: "Sua sessão expirou. Entre de novo para continuar.", suspensa: "Esta conta está suspensa. Fale com a equipe da Bloom." }[parametros.get("sessao")];
+  const [jaLogada] = useState(() => obterSessao()?.usuario?.tipo === "usuaria");
 
   async function entrar() {
     const novos = {};
@@ -42,6 +45,8 @@ function Login() {
     }
   }
 
+  if (jaLogada) return <Navigate to="/candidata/feed" replace />;
+
   return (
     <TelaAcesso
       titulo="Entre na sua conta"
@@ -59,6 +64,8 @@ function Login() {
         </>
       }
     >
+      {motivoSaida && !mensagem && <Aviso tipo="info">{motivoSaida}</Aviso>}
+
       <AcessoSocial tipo="usuaria" />
 
       <Campo rotulo="E-mail" rotuloOculto erro={erros.email}>

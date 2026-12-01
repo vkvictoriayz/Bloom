@@ -49,7 +49,11 @@ function ProjetosIntegrantes({ busca = '', autora, limite, vazio }) {
               </div>
             )}
             <div className="flex flex-1 flex-col p-4">
-              <h3 className="font-display text-lg leading-snug text-vinho-escuro">{p.nome}</h3>
+              <h3 className="font-display text-lg leading-snug text-vinho-escuro">
+                <Link to={`/candidata/projetos/${p.id}`} className="hover:text-rosa hover:underline">
+                  {p.nome}
+                </Link>
+              </h3>
               {p.descricao && <p className="mt-1 line-clamp-3 text-sm text-tinta-2">{p.descricao}</p>}
               {p.tecnologias.length > 0 && (
                 <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Tecnologias">
