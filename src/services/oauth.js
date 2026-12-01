@@ -4,7 +4,9 @@ import { verificarToken } from "../utils/jwt.js";
 
 // Login com Google e GitHub (OAuth 2.0, fluxo "authorization code").
 // Credenciais no .env: GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET e GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET.
-// APP_URL é o endereço do site (o mesmo que abre no navegador). Em desenvolvimento, o Vite repassa /api para a API.
+// APP_URL é o endereço do site (o mesmo que abre no navegador). Sem ele, usa FRONTEND_URL e, por último,
+// em produção, o endereço pelo qual a requisição chegou (atrás do proxy do Railway, com "trust proxy").
+// Em desenvolvimento o padrão é o Vite (localhost:3006), que repassa /api para a API.
 
 export const ContaOauth = sequelize.define(
   "ContaOauth",
@@ -31,23 +33,28 @@ const URL = {
   githubApi: (process.env.OAUTH_GITHUB_API_URL ?? "https://api.github.com").replace(/\/$/, ""),
 };
 
-export const urlApp = () => (process.env.APP_URL ?? "http://localhost:3006").replace(/\/$/, "");
-const urlRetorno = (provedor) => `${urlApp()}/api/auth/oauth/${provedor}/retorno`;
+export function urlApp(req) {
+  const configurada = process.env.APP_URL || process.env.FRONTEND_URL;
+  if (configurada) return configurada.replace(/\/$/, "");
+  const producao = process.env.NODE_ENV === "production";
+  return producao && req?.get?.("host") ? `${req.protocol}://${req.get("host")}` : "http://localhost:3006";
+}
+export const urlRetorno = (base, provedor) => `${base}/api/auth/oauth/${provedor}/retorno`;
 
 export const PROVEDORES = {
   google: {
     nome: "Google",
     configurado: () => Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET),
-    urlAutorizacao: (state) =>
+    urlAutorizacao: (state, base) =>
       `${URL.googleAutorizar}?${new URLSearchParams({
         client_id: process.env.GOOGLE_CLIENT_ID,
-        redirect_uri: urlRetorno("google"),
+        redirect_uri: urlRetorno(base, "google"),
         response_type: "code",
         scope: "openid email profile",
         state,
         prompt: "select_account",
       })}`,
-    async perfil(code) {
+    async perfil(code, base) {
       const token = await pedirJson(URL.googleToken, {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -55,7 +62,7 @@ export const PROVEDORES = {
           code,
           client_id: process.env.GOOGLE_CLIENT_ID,
           client_secret: process.env.GOOGLE_CLIENT_SECRET,
-          redirect_uri: urlRetorno("google"),
+          redirect_uri: urlRetorno(base, "google"),
           grant_type: "authorization_code",
         }),
       });
@@ -66,15 +73,15 @@ export const PROVEDORES = {
   github: {
     nome: "GitHub",
     configurado: () => Boolean(process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET),
-    urlAutorizacao: (state) =>
+    urlAutorizacao: (state, base) =>
       `${URL.githubAutorizar}?${new URLSearchParams({
         client_id: process.env.GITHUB_CLIENT_ID,
-        redirect_uri: urlRetorno("github"),
+        redirect_uri: urlRetorno(base, "github"),
         scope: "read:user user:email",
         state,
         allow_signup: "true",
       })}`,
-    async perfil(code) {
+    async perfil(code, base) {
       const token = await pedirJson(URL.githubToken, {
         method: "POST",
         headers: { Accept: "application/json", "Content-Type": "application/json" },
@@ -82,7 +89,7 @@ export const PROVEDORES = {
           client_id: process.env.GITHUB_CLIENT_ID,
           client_secret: process.env.GITHUB_CLIENT_SECRET,
           code,
-          redirect_uri: urlRetorno("github"),
+          redirect_uri: urlRetorno(base, "github"),
         }),
       });
       if (!token.access_token) throw new Error("GitHub não devolveu o token de acesso.");

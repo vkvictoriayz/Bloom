@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 
 import { Aviso } from '../ui/Campo'
+import { api } from '../../services/api'
 import { limparFragmento } from '../../utils/oauth'
 
 function LogoGoogle() {
@@ -30,29 +31,52 @@ const BOTAO =
 const CHEIO = 'bg-rosa text-white shadow-[0_12px_26px_-14px_rgba(94,26,50,0.75)] hover:bg-vinho'
 const CONTORNO = 'border border-vinho-escuro/20 bg-white/40 text-vinho-escuro hover:border-rosa/50 hover:bg-white/80'
 
+// Quais provedores têm credenciais no servidor (lido uma vez por carregamento de página).
+let provedoresAtivos
+const buscarProvedores = () =>
+  (provedoresAtivos ??= api('/auth/oauth/provedores').catch(() => {
+    provedoresAtivos = undefined
+    return { google: true, github: true }
+  }))
+
 // Botões "Continuar com Google/GitHub". O navegador vai até a API, que redireciona para o provedor.
 // acao: "entrar" (login) ou "cadastrar" (cadastro), só muda o texto dos botões.
 function AcessoSocial({ tipo = 'usuaria', acao = 'entrar', textoDivisor = 'ou' }) {
   const verbo = acao === 'cadastrar' ? 'Criar conta com o' : 'Entrar com o'
   const [erro] = useState(lerErroDaUrl)
+  const [ativos, setAtivos] = useState(null)
   useEffect(() => {
     if (erro) limparFragmento()
   }, [erro])
+  useEffect(() => {
+    let vivo = true
+    buscarProvedores().then((p) => vivo && setAtivos(p))
+    return () => {
+      vivo = false
+    }
+  }, [])
   const link = (provedor) => `/api/auth/oauth/${provedor}/iniciar?tipo=${tipo}`
+
+  // Nenhum provedor configurado: some com os botões e o divisor (mas ainda mostra um erro de retorno).
+  if (ativos && !ativos.google && !ativos.github) return erro ? <Aviso tipo="erro">{erro}</Aviso> : null
 
   return (
     <div className="flex flex-col gap-4">
       {erro && <Aviso tipo="erro">{erro}</Aviso>}
       <div className="flex flex-col gap-3">
-        <a href={link('google')} className={`${BOTAO} ${CHEIO}`}>
-          <span className="grid size-7 place-items-center rounded-full bg-white">
-            <LogoGoogle />
-          </span>
-          {verbo} Google
-        </a>
-        <a href={link('github')} className={`${BOTAO} ${CONTORNO}`}>
-          <LogoGithub /> {verbo} GitHub
-        </a>
+        {ativos?.google !== false && (
+          <a href={link('google')} className={`${BOTAO} ${CHEIO}`}>
+            <span className="grid size-7 place-items-center rounded-full bg-white">
+              <LogoGoogle />
+            </span>
+            {verbo} Google
+          </a>
+        )}
+        {ativos?.github !== false && (
+          <a href={link('github')} className={`${BOTAO} ${CONTORNO}`}>
+            <LogoGithub /> {verbo} GitHub
+          </a>
+        )}
       </div>
       <div className="flex items-center gap-3 text-xs text-suave">
         <span className="h-px flex-1 bg-vinho-escuro/10" aria-hidden="true" />

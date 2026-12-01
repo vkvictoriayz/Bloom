@@ -8,6 +8,7 @@ import { prepararVerificacao } from "./models/Verificacao.js";
 import { prepararCandidata } from "./models/Candidata.js";
 import { prepararInteracao } from "./models/Interacao.js";
 import { prepararGrupos } from "./models/Grupos.js";
+import { PROVEDORES, urlApp, urlRetorno } from "./services/oauth.js";
 import { aplicarMigracoes } from "./database/migracoes.js";
 import { liberarVariasImagens } from "./models/Social.js";
 import { padronizarNomesTabelas } from "./database/nomesTabelas.js";
@@ -59,9 +60,13 @@ try {
   process.exit(1);
 }
 
-const servidor = app.listen(porta, () =>
-  console.log(`API da Bloom rodando em http://localhost:${porta}`)
-);
+const servidor = app.listen(porta, () => {
+  console.log(`API da Bloom rodando em http://localhost:${porta}`);
+  // Mostra o endereço de retorno que precisa estar cadastrado no Google/GitHub.
+  for (const [chave, p] of Object.entries(PROVEDORES)) {
+    if (p.configurado()) console.log(`Login com ${p.nome} ativo. Retorno: ${urlRetorno(urlApp(), chave)}${process.env.APP_URL || process.env.FRONTEND_URL ? "" : " (defina APP_URL em produção)"}`);
+  }
+});
 
 const fotoDoDia = () => registrarFotoDoDia().catch((e) => console.error("Painel:", e.message));
 fotoDoDia();

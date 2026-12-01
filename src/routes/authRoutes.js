@@ -33,6 +33,7 @@ router.delete("/conta", exigirLogin(), limiteSenha, AuthController.excluirConta)
 
 router.get("/me", exigirLogin(), AuthController.me);
 
+router.get("/oauth/provedores", OAuthController.provedores);
 router.get("/oauth/:provedor/iniciar", OAuthController.limitarLoginSocial, OAuthController.iniciar);
 router.get("/oauth/:provedor/retorno", OAuthController.limitarLoginSocial, OAuthController.retorno);
 

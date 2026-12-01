@@ -67,7 +67,7 @@ O Resend continua aceito (`RESEND_API_KEY` + `EMAIL_REMETENTE`).
 
 ### Login com Google e GitHub (opcional)
 
-Sem as credenciais, os botões aparecem e avisam que o login social não foi configurado.
+Só aparecem os botões dos provedores com credenciais (sem nenhuma, os botões somem).
 Coloque no `.env` (e reinicie o `npm run server`):
 
 ```
@@ -96,7 +96,18 @@ já preenchidos e o e-mail já confirmado; nas próximas, entra direto. Se já e
 o mesmo e-mail, o login social é ligado a ela. Contas criadas assim não têm senha: dá para
 criar uma em Configurações › Senha, e a exclusão da conta pede só a palavra EXCLUIR.
 
-Em produção, troque `localhost:3006` pelo domínio do site nos dois provedores e no `APP_URL`/`FRONTEND_URL`.
+Ao iniciar, a API mostra no terminal o endereço de retorno exato de cada provedor ativo —
+ele precisa ser **idêntico** ao cadastrado no Google/GitHub (erro `redirect_uri_mismatch`).
+
+**Em produção (ex.: Railway)**
+1. Nas variáveis do serviço, defina `APP_URL=https://seu-dominio` (sem `/` no fim),
+   `NODE_ENV=production` e as quatro credenciais acima.
+2. No Google, adicione `https://seu-dominio/api/auth/oauth/google/retorno` em
+   **URIs de redirecionamento** e `https://seu-dominio` em **Origens JavaScript**.
+3. O GitHub aceita só uma callback por OAuth App: crie um segundo app para produção com
+   `https://seu-dominio/api/auth/oauth/github/retorno` (e mantenha o de `localhost` para testes).
+4. Enquanto a tela de permissão do Google estiver em "Teste", só os e-mails listados em
+   **Usuários de teste** conseguem entrar. Para liberar a todas, clique em **Publicar app**.
 
 **"O servidor da Bloom não está respondendo" no login** = a API parou. Olhe o
 terminal do `npm run server`: a mensagem logo acima diz o motivo (o mais comum é

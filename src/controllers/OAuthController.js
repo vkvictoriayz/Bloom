@@ -24,7 +24,7 @@ const paginaLogin = (tipo) => (tipo === "empresa" ? "/empresa/login" : "/login")
 const paginaCadastro = (tipo) => (tipo === "empresa" ? "/empresa/cadastro" : "/cadastro");
 
 function voltarComErro(res, tipo, mensagem) {
-  return res.redirect(`${urlApp()}${paginaLogin(tipo)}#erro=${encodeURIComponent(mensagem)}`);
+  return res.redirect(`${urlApp(res.req)}${paginaLogin(tipo)}#erro=${encodeURIComponent(mensagem)}`);
 }
 
 function lerCookie(req, nome) {
@@ -65,7 +65,7 @@ export function iniciar(req, res) {
   const nonce = randomBytes(16).toString("hex");
   const state = criarToken({ uso: "oauth_estado", nonce, tipo, provedor: req.params.provedor }, process.env.JWT_SECRET, VALIDADE_ESTADO);
   res.setHeader("Set-Cookie", cookie(nonce, VALIDADE_ESTADO));
-  return res.redirect(provedor.urlAutorizacao(state));
+  return res.redirect(provedor.urlAutorizacao(state, urlApp(req)));
 }
 
 export async function retorno(req, res) {
@@ -83,7 +83,7 @@ export async function retorno(req, res) {
 
   let perfil;
   try {
-    perfil = await provedor.perfil(String(req.query.code));
+    perfil = await provedor.perfil(String(req.query.code), urlApp(req));
   } catch (e) {
     console.error(`OAuth ${nomeProvedor}:`, e.message);
     return voltarComErro(res, tipo, `Não foi possível falar com o ${provedor.nome} agora. Tente de novo.`);
@@ -109,7 +109,7 @@ export async function retorno(req, res) {
     if (conta) {
       if (conta.suspensaEm) return voltarComErro(res, tipo, MENSAGEM_SUSPENSA);
       const { token } = gerarSessao(conta, tipo);
-      return res.redirect(`${urlApp()}/entrar/social#token=${token}`);
+      return res.redirect(`${urlApp(req)}/entrar/social#token=${token}`);
     }
 
     // Sem conta: segue para o cadastro com os dados do provedor.
@@ -118,9 +118,14 @@ export async function retorno(req, res) {
       process.env.JWT_SECRET,
       VALIDADE_PRE_CADASTRO
     );
-    return res.redirect(`${urlApp()}${paginaCadastro(tipo)}#oauth=${pre}`);
+    return res.redirect(`${urlApp(req)}${paginaCadastro(tipo)}#oauth=${pre}`);
   } catch (e) {
     console.error("OAuth retorno:", e.name, e.message);
     return voltarComErro(res, tipo, "Erro interno. Tente novamente mais tarde.");
   }
+}
+
+// Quais botões de login social mostrar (só os provedores com credenciais no .env).
+export function provedores(req, res) {
+  res.json(Object.fromEntries(Object.entries(PROVEDORES).map(([chave, p]) => [chave, p.configurado()])));
 }

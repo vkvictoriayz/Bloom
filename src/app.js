@@ -25,6 +25,10 @@ import candidaturaRoutes from "./routes/candidaturaRoutes.js";
 
 const app = express();
 
+// Atrás do proxy do Railway (e similares): usa o IP real da pessoa nos limites de tentativas
+// e o protocolo https nos endereços de retorno do login social.
+if (process.env.NODE_ENV === "production" || process.env.TRUST_PROXY) app.set("trust proxy", Number(process.env.TRUST_PROXY ?? 1));
+
 app.use(cors({ origin: process.env.FRONTEND_URL ?? "http://localhost:3006" }));
 app.use("/api/imagens", imagemRoutes);
 app.use("/api/candidata", candidataRoutes);
